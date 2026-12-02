@@ -2,6 +2,11 @@
   "_comment": "看過的項目 ID。避免同幾篇論文每個月重報一次。空的 seen = 首次執行，全部項目都算新的。",
   "seen": {
     "gsc-blog": [
+      "2026-12-01-How-to-be-heard-within-the-AI-search-conversation",
+      "2026-12-01-Deeper-insights-into-your-Search-generative-AI-and-property-group-performance-in-Search-Console",
+      "2026-11-16-New-filtering-and-reporting-capabilities-in-the-Search-Analytics-API",
+      "2026-11-11-Moving-to-a-CDN-without-overwhelming-your-origin-(or-blocking-Googlebot)",
+      "2026-11-04-Search-Central-Live-in-Zurich-is-back!",
       "2026-10-30-Supporting-a-shared-AI-training-control-for-websites",
       "2026-10-06-New-learning-paths:-curated-YouTube-playlists-for-Search-fundamentals-and-Technical-SEO",
       "2026-09-24-Announcing-web-multimodal-Search-performance-reporting-in-Search-Console",
