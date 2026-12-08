@@ -137,13 +137,13 @@
       "version": "arXiv 2603.09296",
       "url": "https://arxiv.org/abs/2603.09296",
       "usedBy": [
-        "〈靜態檢核的天花板〉的 62.2% 語意對齊佔比",
+        "〈靜態檢核的天花板〉的 65.5% 語意對齊佔比（v2）",
         "設計立場②『不執行 JS』的旁證",
         "L2 heading 階層與正文可見量的關聯性旁證"
       ],
       "watch": "version",
       "quote": "over 40% relative improvement in citation rates while modifying only 5% of content",
-      "note": "引用失敗的分類與佔比（技術完整性 10.1%／語意對齊 62.2%／內容品質 27.1%／系統性排除 0.6%）。⚠ 這些百分比是**該篇樣本的分佈，不是普世常數**——SKILL.md 已標明，不要拿去當目標或基準。用途有兩個：① 誠實界定這支腳本的能力上限（佔比最大的那類靜態檢核碰不到）；② 它的修復工具庫裡有「加標題階層與清單」「boilerplate 包進語意容器」「頂部摘要框」，對應 L2 現有規則——但那是**關聯不是因果**，該篇沒有做逐工具 ablation，所以不拿來升級任何規則的嚴重度。"
+      "note": "引用失敗的分類與佔比，v2（2026-11-23）：技術完整性 23.6%／語意對齊 65.5%／內容品質 5.4%／系統性排除 5.5%（v1：10.1／62.2／27.1／0.6）。兩位查證者分別讀原文確認四大類數字；quote 那句在 v2 是否原樣保留未確認。⚠ 這些百分比是**該篇樣本的分佈，不是普世常數**——SKILL.md 已標明，不要拿去當目標或基準。用途有兩個：① 誠實界定這支腳本的能力上限（佔比最大的那類靜態檢核碰不到）；② 它的修復工具庫裡有「加標題階層與清單」「boilerplate 包進語意容器」「頂部摘要框」，對應 L2 現有規則——但那是**關聯不是因果**，該篇沒有做逐工具 ablation，所以不拿來升級任何規則的嚴重度。"
     },
     {
       "id": "discovery-gap-2026",
@@ -230,7 +230,8 @@
       "url": "https://arxiv.org/abs/2511.20867",
       "usedBy": [],
       "watch": "version",
-      "quote": "optimized prompts reveal a stable, domain-agnostic pattern, suggesting the existence of a 'universally effective' GEO strategy",
+      "version_note": "v3（2026-11-06）摘要已無 universally effective 字樣，quote 依 v3 更新；何時拿掉的（v2 或 v3）未確認。",
+      "quote": "suggesting a shared, transferable GEO strategy",
       "note": "usedBy 刻意留空——**與 geo-sfe-2026 同樣是衝突紀錄，不是任何規則的依據。** 它主張存在「普遍有效的 GEO 策略」，牴觸 geo-survey-2026 的「通用啟發法轉移性差」。featgeo-2026 報告效果因領域而異，站綜述那邊，所以目前是 2 比 1。留著是為了下次有人引用 E-GEO 主張「有一套通用做法」時，反面那兩篇已經在檔案裡。"
     },
     {

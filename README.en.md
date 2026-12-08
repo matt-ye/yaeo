@@ -230,13 +230,13 @@ outside what this script can see.
 
 **① Most citation failures are semantic.**
 [arXiv 2603.09296](https://arxiv.org/abs/2603.09296) sorts citation failures into four
-classes; in their sample: technical integrity 10.1%, **semantic alignment 62.2%**,
-content quality 27.1%, systemic exclusion 0.6%. The largest class — intent divergence,
+classes; in their sample (v2, 2026-11-23): technical integrity 23.6%, **semantic alignment 65.5%**,
+content quality 5.4%, systemic exclusion 5.5%. The largest class — intent divergence,
 contextual gaps, outdated facts — requires knowing what the user is asking and what
 competitors wrote. **None of that is in a single HTML file.**
 (Those percentages are that paper's sample distribution, not universal constants.)
 
-This does **not** contradict the "+22% from structural fields" figure below: 62.2% is the
+This does **not** contradict the "+22% from structural fields" figure below: 65.5% is the
 distribution of reasons **citation fails**, while +22% is the effect of optimising
 structural fields on **being retrieved**. A page can make it into the candidate set
 cleanly and still go uncited because it answered the wrong question. Two numbers side by
@@ -338,7 +338,7 @@ number; L4 is left to a human.
 Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 23,
 two of which have a deliberately empty `usedBy` — they record evidence conflicts, not
 grounds for any rule. Topics that were investigated and **failed** the bar live in
-[`watch/investigated.json`](watch/investigated.json) (6 so far), so nobody reruns the same
+[`watch/investigated.json`](watch/investigated.json) (9 so far), so nobody reruns the same
 searches without seeing why they were rejected last time.
 
 `watch/sources.json` is the machine-readable full list, checked monthly by GitHub Actions.
@@ -354,7 +354,7 @@ a change requires reading the original):
 |---|---|---|
 | ① | Are the sources still there, did they quietly change | Three modes by source type: PDFs compare file size, arXiv compares version number, Google devsite compares the page's own `Last updated` |
 | ② | Has the AI crawler list changed | Forward: are the listed names still in the official docs. Reverse: are there crawlers in the docs that aren't on the list |
-| ③ | Has anything appeared that we don't know about | Sweep Google Search Central's blog and GEO/AEO papers on arXiv, then have a model filter for items worth reading in full |
+| ③ | Has anything appeared that we don't know about | Sweep Google Search Central's blog, GEO/AEO papers on arXiv and the AKSEO Labs blog (via sitemap, leads only), then have a model filter for items worth reading in full |
 
 The reverse half of ② caught three unlisted crawlers on its first run in 2026-08
 (`OAI-AdsBot`, `Google-CloudVertexBot`, `meta-externalads`). All three were checked and then
@@ -382,6 +382,20 @@ Environment variables (all optional — when unset, the corresponding check is m
 | `CF_AI_MODEL` | Overrides the automatic pick. Best left empty |
 
 Token scopes: `Workers AI · Read` + `Workers AI · Edit` + `Browser Rendering · Edit`.
+
+---
+
+## Acknowledgements
+
+Part of the December 2026 review drew on resources from [AKSEO Labs](https://akseolabs.com/):
+its free site-wide content checker exposed a whole area this checker cannot reach (semantic
+judgements such as first-hand experience, your own testing, original analysis), and prompted us
+to map the manual L4 review against Google's own self-assessment questions. Its blog has also
+been added to the ③ ecosystem sweep.
+
+⚠ AKSEO Labs is a commercial consultancy, so under this repo's discipline it is **a lead and an
+inspiration, never the source for a rule**; see `akseolabs-content-checker` in
+[`watch/investigated.json`](watch/investigated.json).
 
 ---
 

@@ -65,7 +65,40 @@ const FEEDS = [
      */
     page: { size: 100, maxPages: 5 },
   },
+  {
+    id: 'akseolabs-blog',
+    name: 'AKSEO Labs 部落格（廠商來源，只當線索）',
+    url: 'https://akseolabs.com/sitemap.xml',
+    why: '台灣 SEO 顧問的中文實務文章，常比官方文件早談到在地案例。⚠ 廠商部落格依本 repo 紀律**不能當規則出處**，只能指路回一手來源。',
+    /*
+     * 這個站沒有 RSS／Atom（2026-12-08 查：/feed、/rss.xml、/atom.xml 全 404，
+     * 首頁沒有 rel=alternate），能機器巡檢的只有 sitemap。sitemap 沒有標題與摘要，
+     * 所以標題從網址 slug 還原、摘要留空——判讀模型拿到的資訊比其他 feed 少，
+     * 這是刻意接受的代價，報告上照樣附原始連結讓人去讀。
+     *
+     * include 只收文章頁：/blog/category/ 是分類索引、/glossary/ 是 200 多頁的詞彙表，
+     * 都不是「新的實證或指引」，放進來只會把判讀 prompt 塞爆。
+     */
+    kind: 'sitemap',
+    include: /^https:\/\/akseolabs\.com\/blog\/(?!category\/)[^/]+\/?$/,
+  },
 ];
+
+/* sitemap 型來源：從 <url> 區塊取 <loc> 與 <lastmod>。
+   id 只用 loc——也就是「只報新文章，不報舊文改版」。sitemap 的 lastmod
+   常被 CMS 整批刷新（改版型、重新部署），用 loc+lastmod 當 id 會變成
+   每次部署就把全站文章當新項目重報。代價：同一篇文章的實質改寫看不到。 */
+function parseSitemap(xml, include) {
+  return [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => {
+    const loc = (m[1].match(/<loc>\s*([^<]+?)\s*<\/loc>/) ?? [])[1] ?? '';
+    const lastmod = (m[1].match(/<lastmod>\s*([^<]+?)\s*<\/lastmod>/) ?? [])[1] ?? '';
+    const raw = loc.replace(/\/$/, '').split('/').pop() ?? '';
+    /* 壞掉的百分比編碼會讓 decodeURIComponent 丟錯，進而整份 sitemap 失敗——退回原字串 */
+    let slug = raw;
+    try { slug = decodeURIComponent(raw); } catch { /* 保留原字串 */ }
+    return { id: loc, title: slug.replace(/[-_]+/g, ' '), summary: '', date: lastmod.slice(0, 10), link: loc };
+  }).filter((e) => e.id && (!include || include.test(e.id)));
+}
 
 /* 抓一個 feed 的全部項目。有 `page` 設定就往回分頁，直到某頁不滿一頁
    （＝到底了）或撞到 maxPages。沒有 `page` 的照原樣抓一次。 */
@@ -73,7 +106,8 @@ async function fetchEntries(f) {
   const get = async (url) => {
     const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': UA } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return parseFeed(await res.text());
+    const text = await res.text();
+    return f.kind === 'sitemap' ? parseSitemap(text, f.include) : parseFeed(text);
   };
 
   if (!f.page) return get(f.url);
