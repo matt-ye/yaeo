@@ -266,7 +266,9 @@ async function checkBotChallenge() {
   const mitigated = (r.headers.get('cf-mitigated') || '').toLowerCase();
   const challengeBody = /just a moment\.\.\.|challenge-platform|cf-chl-|attention required|verify you are (?:a )?human|g-recaptcha|h-captcha|captcha-delivery/i.test(r.body);
   const blockedStatus = [403, 429, 503].includes(r.status);
-  if (mitigated === 'challenge' || (challengeBody && (blockedStatus || r.body.length < 20000))) {
+  /* HTTP 200 時只認明確的挑戰頁標題——小型頁面內嵌 reCAPTCHA 表單（聯絡表單）不是挑戰頁 */
+  const challengeTitle = /<title>\s*(?:just a moment|attention required|access denied)/i.test(r.body);
+  if (mitigated === 'challenge' || (challengeBody && blockedStatus) || challengeTitle) {
     add('info', 'AGENT-BOT-CHALLENGE',
       `一般自動化請求拿到挑戰頁（HTTP ${r.status}${mitigated ? `、cf-mitigated: ${mitigated}` : ''}）——全面性機器人防護已開啟。`
       + 'Google 說挑戰頁會讓爬蟲「fail the test」、頁面逐漸掉出搜尋，解法是放行 verified bots。'

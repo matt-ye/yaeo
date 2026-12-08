@@ -1178,12 +1178,14 @@ function auditSite(pages, root) {
      認定方式：路徑名（about／author／team／profile／關於）或 JSON-LD 標了
      AboutPage／ProfilePage。聯絡方式另外接受任何一頁有 mailto:／tel: 連結——
      很多個人站沒有獨立聯絡頁，Email 放在頁尾，那也算。 */
-  const pathOf = (p) => decodeURIComponent(p.page).toLowerCase();
+  /* 檔名可能含未編碼的 %（例：100%.html），直接 decodeURIComponent 會丟錯、整份報告中止 */
+  const dec = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+  const pathOf = (p) => dec(p.page).toLowerCase();
   const aboutRe = /(?:^|\/)(?:about(?:-us|-me)?|authors?|team|profile|關於[^/]*)(?:\/|\.html$|$)/;
   const hasAbout = pages.some((p) => aboutRe.test(pathOf(p)) || p.meta.types.some((t) => t === 'AboutPage' || t === 'ProfilePage'));
   /* L2-BYLINE-NO-AUTHOR-LINK 的最後判定：頁面層級只認得網址字樣，這裡補上
      「連到任何一個被認定為關於頁的路徑」也算。相對路徑依頁面位置解析。 */
-  const norm = (u) => decodeURIComponent(u).replace(/index\.html$/, '').replace(/\/$/, '').toLowerCase();
+  const norm = (u) => dec(u).replace(/index\.html$/, '').replace(/\/$/, '').toLowerCase();
   const aboutPaths = new Set(pages
     .filter((p) => aboutRe.test(pathOf(p)) || p.meta.types.some((t) => t === 'AboutPage' || t === 'ProfilePage'))
     .map((p) => norm('/' + p.page)));

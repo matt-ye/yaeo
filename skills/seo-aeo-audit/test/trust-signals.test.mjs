@@ -167,6 +167,11 @@ fs = run({ ...ABOUT,
 });
 check(!has(fs, 'SITE-TITLE-NEAR-DUP'), '⟲ 「Week 27 · 欄目名」對「欄目名」→ 不報（只比第一段，欄目名不算撞題）');
 
+/* 審查抓到的崩潰：檔名含未編碼的 % 時，站層級的路徑解碼丟 URIError，整份報告中止 */
+fs = run({ ...ABOUT, '100%.html': html({ title: 'A page whose filename has a percent sign' }) });
+check(fs.some((f) => f.page === '(site)'),
+  '⟲ 檔名含 % 不會讓檢核器崩潰（站層級規則照常產出）', `findings 數 ${fs.length}`);
+
 rmSync(ROOT, { recursive: true, force: true });
 console.log(failed ? `\n${failed} 項未通過` : '\n全部通過');
 process.exit(failed ? 1 : 0);
