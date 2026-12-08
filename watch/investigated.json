@@ -214,6 +214,159 @@
         }
       ],
       "recheckWhen": "其中任一篇出現「只看建置產物就能判定」的後續研究時，單獨拉出來另開一筆。"
+    },
+    {
+      "id": "akseolabs-content-checker",
+      "topic": "AKSEO Labs 內容檢查器的 12 項內容品質診斷（第一手經驗、自己的測試、原創分析、不灌水、標題不誇大等）",
+      "investigated": "2026-12-08",
+      "conclusion": "no-rules（L4 人工清單候選）",
+      "summary": [
+        "AKSEO Labs（akseolabs.com，台灣 SEO 顧問 AK 的工具站）的免費整站內容檢查器，",
+        "以 LLM 逐頁判讀 12 項，並做跨頁撞題分析。工具頁自述依據是「Google 公開自評問題」，",
+        "但沒有列出逐項對應、量表或校準資料，判讀送 OpenAI 模型。",
+        "",
+        "逐項對照 Google〈Creating helpful, reliable, people-first content〉：原創資訊、",
+        "值得收藏分享、超越常識、比來源多加價值、標題不誇大有官方問題可對應；",
+        "第一手經驗、只有做過的人才知道的細節、沒有灌水、看得出是你自己寫的，",
+        "沒有一對一的官方問題（第一手經驗可追到 Rater Guidelines 的 Experience，屬 L4 既有範圍）。",
+        "",
+        "這 12 項都是語意判讀，本 skill 的靜態檢核器在建構上做不到，也不該用關鍵字假裝做到。",
+        "所以不加自動規則；可行的方向是把有官方對應的幾項寫進 L4 人工判讀清單，",
+        "依據引 Google 官方頁，AKSEO 只列為啟發來源。"
+      ],
+      "queriesRun": [
+        "akseolabs.com 首頁、/tools/content-checker/、/evidence、/editorial-policy、/sitemap.xml",
+        "developers.google.com/search/docs/fundamentals/creating-helpful-content"
+      ],
+      "evidence": [
+        {
+          "kind": "not-a-source",
+          "what": "工具頁與方法說明：自述依據 Google 自評問題，未公開逐項對應與校準；商業顧問站。可當線索與致謝對象，不能當規則出處",
+          "examples": [
+            "https://akseolabs.com/tools/content-checker/"
+          ]
+        },
+        {
+          "kind": "counter",
+          "what": "同一份檢查的跨頁撞題分析是用標題／H1／描述的相似度估算，工具自己也註明「相似不等於搜尋內耗，合併或設 canonical 前先確認搜尋意圖與索引資料」——意思是它只能當提示，不能當判準",
+          "examples": [
+            "https://akseolabs.com/tools/content-checker/"
+          ]
+        }
+      ],
+      "recheckWhen": "Google 官方把 helpful content 自評問題改版，或 AKSEO 公開逐項依據與校準資料時。"
+    },
+    {
+      "id": "gsc-blog-2026h2",
+      "topic": "Google Search Central 部落格 2026-05～12 與 AI 搜尋、Search Console、CDN 相關的貼文",
+      "investigated": "2026-12-08",
+      "conclusion": "no-rules（一條低優先候選）",
+      "summary": [
+        "逐篇讀過，沒有一篇構成新增或修改規則的一手依據：",
+        "Search Console 生成式 AI 報告（2026-06、2026-12）、Search Analytics API 新欄位（2026-11）是量測工具；",
+        "〈How to be heard within the AI search conversation〉（2026-12）重申既有 SEO 指引仍適用；",
+        "site reputation 政策更新（2026-08）是執行層，頁面無從判定；",
+        "〈A new resource for optimizing〉（2026-05）就是已在 sources.json 的 ai-optimization-guide。",
+        "",
+        "例外：〈Moving to a CDN…〉（2026-11-11）說對 Google 爬蟲回 403 或 CAPTCHA 會讓頁面逐漸從搜尋消失，",
+        "暫時限速應改用 429／503。這可以變成連線層（agent-check.mjs）的候選規則，",
+        "草案代號 SITE-CRAWLER-CHALLENGE——但要模擬爬蟲 UA 並辨識挑戰頁，誤判風險高，列 backlog。"
+      ],
+      "queriesRun": [
+        "Search Central blog feed 2026-05～2026-12，逐篇開原文"
+      ],
+      "evidence": [
+        {
+          "kind": "counter",
+          "what": "量測工具類，不是頁面該怎麼做的指引",
+          "examples": [
+            "https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports",
+            "https://developers.google.com/search/blog/2026/12/search-generative-ai-insights",
+            "https://developers.google.com/search/blog/2026/11/search-analytics-api-update"
+          ]
+        },
+        {
+          "kind": "counter",
+          "what": "重申既有指引，無新判準",
+          "examples": [
+            "https://developers.google.com/search/blog/2026/12/the-ai-search-conversation",
+            "https://developers.google.com/search/blog/2026/05/a-new-resource-for-optimizing"
+          ]
+        },
+        {
+          "kind": "counter",
+          "what": "政策執行層，頁面無從判定",
+          "examples": [
+            "https://developers.google.com/search/blog/2026/08/update-site-reputation-policy"
+          ]
+        },
+        {
+          "kind": "not-a-source",
+          "what": "SITE-CRAWLER-CHALLENGE 候選的出處（未成規則）",
+          "examples": [
+            "https://developers.google.com/search/blog/2026/11/crawling-cdn"
+          ]
+        }
+      ],
+      "recheckWhen": "Google 發佈可由頁面或回應標頭判定的新指引時；或決定在 agent-check.mjs 加挑戰頁偵測時。"
+    },
+    {
+      "id": "arxiv-geo-triage-2026-12",
+      "topic": "生態掃描 2026-08～12 丟出的 GEO 論文線索（16 篇）＋本次新掃到的 2610.15033，共 17 篇分流",
+      "investigated": "2026-12-08",
+      "conclusion": "no-rules（兩篇待全文查證）",
+      "summary": [
+        "逐篇讀摘要分流。12 篇與靜態檢核無關（對抗式 GEO、推薦代理安全、汙染攻防、多輪對話評估等，",
+        "要嘛需要實跑查詢，要嘛是平台端防禦）。",
+        "3 篇可當旁證但不改規則：2606.20065、2604.25707、2609.06811（量測框架與提示語料定義市場）。",
+        "",
+        "待全文查證、可能動到證據強度的兩篇：",
+        "2609.34951〈AX is the New AEO〉主張代理可讀性比站外聲量重要，與〈站外訊號〉的立場相反，作者與資助未查；",
+        "2610.15033 報告 FAQ、結構化資料、摘要框的效果只在跨站比較時出現，頁面屬性僅解釋小部分變異，",
+        "可能影響 L2／L3 的證據強度描述。兩篇都要 fresh-context 讀全文後再決定。"
+      ],
+      "queriesRun": [
+        "逐篇 arxiv.org/abs 摘要",
+        "arXiv API：abs:\"generative engine optimization\" 2026-10 之後"
+      ],
+      "evidence": [
+        {
+          "kind": "counter",
+          "what": "與靜態檢核無關，或需要實跑查詢",
+          "examples": [
+            "https://arxiv.org/abs/2608.16824",
+            "https://arxiv.org/abs/2606.17443",
+            "https://arxiv.org/abs/2606.13610",
+            "https://arxiv.org/abs/2608.30466",
+            "https://arxiv.org/abs/2608.29063",
+            "https://arxiv.org/abs/2608.27631",
+            "https://arxiv.org/abs/2609.40069",
+            "https://arxiv.org/abs/2609.06027",
+            "https://arxiv.org/abs/2609.02316",
+            "https://arxiv.org/abs/2609.02964",
+            "https://arxiv.org/abs/2609.27845",
+            "https://arxiv.org/abs/2606.28356"
+          ]
+        },
+        {
+          "kind": "not-a-source",
+          "what": "旁證，不改規則",
+          "examples": [
+            "https://arxiv.org/abs/2606.20065",
+            "https://arxiv.org/abs/2604.25707",
+            "https://arxiv.org/abs/2609.06811"
+          ]
+        },
+        {
+          "kind": "not-a-source",
+          "what": "待全文查證（可能動到證據強度）",
+          "examples": [
+            "https://arxiv.org/abs/2609.34951",
+            "https://arxiv.org/abs/2610.15033"
+          ]
+        }
+      ],
+      "recheckWhen": "讀完 2609.34951 與 2610.15033 全文時；或其中任一篇有同行評審版時。"
     }
   ]
 }

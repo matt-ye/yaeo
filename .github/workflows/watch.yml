@@ -82,4 +82,12 @@ jobs:
           else
             title="✅ 定期檢查 — ${month}（無變動）"
           fi
+          # 前幾期還開著的 issue 列在最後。狀態檔每月都會回寫基準，所以上期報過的
+          # 變動這期**不會再出現**——沒處理的 issue 一旦被新的蓋過，就等於靜默遺失。
+          # 刻意不自動關舊 issue：關掉＝宣告處理完，那是要讀原文的人才能下的判斷。
+          open_prev="$(gh issue list --label source-watch --state open --limit 50 \
+            --json number,title -q '.[] | "- #\(.number) \(.title)"')"
+          if [ -n "$open_prev" ]; then
+            printf '\n## ⏳ 前幾期還沒處理的檢查\n\n上期報過的變動這期不會重報，處理完請手動關閉。\n\n%s\n' "$open_prev" >> report.md
+          fi
           gh issue create --title "$title" --label source-watch --body-file report.md
