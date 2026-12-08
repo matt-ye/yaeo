@@ -248,6 +248,73 @@
       "note": "查證 2026-08-18。用途是把一個常見的行銷做法從「灰色、未來可能被罰」修正成「已經明文違規」——行銷公司讓手上客戶的網站互相連結來拉高 referring domains，正是這一條列舉的行為。這個區別重要：前者聽起來像風險評估，後者是既有政策，而 ai-search-earned-media-2026 那批研究讓 referring domains 看起來更值得追求，剛好是最容易讓人走上這條路的時候。"
     },
     {
+      "id": "helpful-content",
+      "name": "Google：Creating helpful, reliable, people-first content",
+      "version": null,
+      "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+      "usedBy": [
+        "L4 helpful content 自評清單",
+        "L2-BYLINE-MISSING",
+        "L2-BYLINE-NO-AUTHOR-LINK",
+        "SITE-ABOUT-MISSING"
+      ],
+      "watch": "updated",
+      "quote": "Do pages carry a byline, where one might be expected?",
+      "section": "Who (created the content)",
+      "note": "2026-12-08 以原始 HTML 逐字核對（Last updated 2026-10-05）。L4 清單的英文問句全部取自此頁。注意：此頁沒有「first-hand experience」的獨立自評問題，第一手經驗的依據是 Rater Guidelines。"
+    },
+    {
+      "id": "sd-policies",
+      "name": "Google 結構化資料一般準則",
+      "version": null,
+      "url": "https://developers.google.com/search/docs/appearance/structured-data/sd-policies",
+      "usedBy": [
+        "L2-JSONLD-NOT-VISIBLE"
+      ],
+      "watch": "updated",
+      "quote": "Don't mark up content that is not visible to readers of the page.",
+      "section": "Quality guidelines > Content",
+      "note": "2026-12-08 逐字核對（Last updated 2026-07-10）。同頁也寫明結構化資料的人工處置「doesn't affect how the page ranks in Google web search」，所以規則訊息只講複合式結果資格，不講排名。"
+    },
+    {
+      "id": "consolidate-duplicates",
+      "name": "Google：Consolidate duplicate URLs",
+      "version": null,
+      "url": "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
+      "usedBy": [
+        "SITE-TITLE-NEAR-DUP 的「不是懲罰」措辭"
+      ],
+      "watch": "updated",
+      "quote": "duplicate or very similar pages",
+      "section": "開頭段",
+      "note": "2026-12-08 逐字核對（Last updated 2026-07-10）。全頁沒有 near-duplicate 一詞，也沒有說相似頁會被懲罰；相似頁與重複頁走同一套 canonical 處理。"
+    },
+    {
+      "id": "ai-features",
+      "name": "Google：AI features and your website",
+      "version": null,
+      "url": "https://developers.google.com/search/docs/appearance/ai-features",
+      "usedBy": [
+        "L4 清單與 AI 引用的關係"
+      ],
+      "watch": "updated",
+      "quote": "rooted in our core Search ranking",
+      "section": "Is SEO still relevant for generative AI search?",
+      "note": "2026-12-08 逐字核對（Last updated 2026-12-02）。同頁：AI 功能要求頁面「indexed and eligible to be shown in Google Search with a snippet」，且「Structured data isn't required for generative AI search」。"
+    },
+    {
+      "id": "crawling-cdn-2026",
+      "name": "Google Search Central Blog：Moving to a CDN without overwhelming your origin (or blocking Googlebot)",
+      "version": "2026-11-11",
+      "url": "https://developers.google.com/search/blog/2026/11/crawling-cdn",
+      "usedBy": [
+        "AGENT-BOT-CHALLENGE"
+      ],
+      "watch": "hash",
+      "quote": "allow verified bots in your CDN and firewall settings",
+      "note": "2026-12-08 逐字核對。關鍵是「verified」：官方解法是依 IP 驗證放行，所以從外部冒充 Googlebot UA 的探測被擋才是正確設定——AGENT-BOT-CHALLENGE 因此只報 info，也不做 UA 比對式的 cloaking 偵測。暫時性限流用 429／503，「a few hours, or 1-2 days at most」。"
+    },
+    {
       "id": "llmstxt-ahrefs-2026",
       "name": "Ahrefs：137,210 個網域的 llms.txt 抓取實測",
       "version": "2026-05 資料",

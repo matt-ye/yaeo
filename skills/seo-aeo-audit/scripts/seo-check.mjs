@@ -43,6 +43,7 @@ if (!DIR || !existsSync(DIR)) {
 const LIMITS_EN = { titleMax: 60, titleMin: 10, descMax: 160, descMin: 50 };
 const LIMITS_CJK = { titleMax: 40, titleMin: 6, descMax: 90, descMin: 20 };
 const MIN_INTERNAL_LINKS = 1; // 出站內部連結為 0 ＝ 孤島頁
+const ARTICLE_TYPES = ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle'];
 
 const cjkRatio = (s) => (s.match(/[㐀-鿿豈-﫿]/g) || []).length / Math.max(s.length, 1);
 const limitsFor = (s) => (cjkRatio(s) > 0.3 ? LIMITS_CJK : LIMITS_EN);
@@ -146,6 +147,7 @@ function auditPage(rawHtml, page) {
   // ---- L1 技術基礎 ----
   const titleM = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleM ? stripTags(titleM[1]) : null;
+  let titleCore = null; // 給站層級的近似重複比對用（SITE-TITLE-NEAR-DUP）
   if (!title) add('error', 'L1-TITLE-MISSING', '<title> 缺失或為空');
   else {
     /* SERP 從尾端截斷，所以真正該量的是「資訊核心」的長度——站名後綴被截掉
@@ -159,6 +161,7 @@ function auditPage(rawHtml, page) {
     const segs = title.split(SUFFIX_SEP);
     const tail = segs.length > 1 ? segs[segs.length - 1] : '';
     const core = tail && tail.length <= 24 ? segs.slice(0, -1).join(' · ') : title;
+    titleCore = core;
 
     /* 「太長」與「太短」要量不同的東西，因為截斷永遠發生在尾端：
          太長 → 後綴會被截掉  → 量核心（後綴超出無妨）
@@ -680,6 +683,8 @@ function auditPage(rawHtml, page) {
   let hasDatePublished = false;
   let hasDateModified = false;
   let hasAuthor = false;
+  const authorNames = [];
+  const markedUp = [];
   let futureDate = null;
   const TODAY = new Date().toISOString().slice(0, 10);
   for (const b of ldBlocks) {
@@ -694,6 +699,9 @@ function auditPage(rawHtml, page) {
         }
       };
       collect(parsed);
+      /* author 常寫成 {"@id": "https://site/#person"}，名字在 @graph 的另一個節點上。
+         不解析引用的話，「JSON-LD 有作者」卻拿不到名字，署名比對就退化成只看句型。 */
+      const byId = new Map(nodes.filter((n) => n['@id']).map((n) => [n['@id'], n]));
       for (const n of nodes) {
         if (n['@type']) [].concat(n['@type']).forEach((t) => types.add(t));
         if (n.datePublished) {
@@ -704,7 +712,24 @@ function auditPage(rawHtml, page) {
           if (d > TODAY) futureDate = d;
         }
         if (n.dateModified) hasDateModified = true;
-        if (n.author) hasAuthor = true;
+        if (n.author) {
+          hasAuthor = true;
+          for (const a of [].concat(n.author)) {
+            const ref = a && typeof a === 'object' && !a.name && a['@id'] ? byId.get(a['@id']) : null;
+            const name = typeof a === 'string' ? a : (a && a.name) || (ref && ref.name);
+            if (name) authorNames.push(String(name));
+          }
+        }
+        /* 「標記的內容要對讀者可見」只拿三種**主要實體的名稱欄位**來比：
+           Article 的 headline、FAQ 的問題、Product 的名稱。這三種最常見、
+           文字又短到可以逐字比對。描述、評論內文這類長欄位改寫空間太大，
+           字串比對會誤報，不碰。 */
+        const nt = [].concat(n['@type'] || []);
+        if (nt.some((t) => ARTICLE_TYPES.includes(t)) && n.headline) markedUp.push({ kind: 'headline', text: String(n.headline) });
+        if (nt.includes('Product') && n.name) markedUp.push({ kind: 'Product name', text: String(n.name) });
+        if (nt.includes('FAQPage')) {
+          for (const q of [].concat(n.mainEntity || [])) if (q && q.name) markedUp.push({ kind: 'FAQ 問題', text: String(q.name) });
+        }
       }
     } catch {
       add('error', 'L2-JSONLD-INVALID', 'JSON-LD 區塊解析失敗（語法錯誤）');
@@ -720,7 +745,7 @@ function auditPage(rawHtml, page) {
   /* 麵包屑是「這頁在網站層級裡的位置」。首頁沒有上層，noindex 的頁面（錯誤頁、
      未公開的工具頁）不進索引也就沒有層級可言——兩者都不該報。 */
   if (!types.has('BreadcrumbList') && !isHome && !isNoindex) add('warn', 'L2-BREADCRUMB-MISSING', '缺 BreadcrumbList（路徑越深越該有）');
-  const articleish = ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle'].some((t) => types.has(t));
+  const articleish = ARTICLE_TYPES.some((t) => types.has(t));
   if (articleish && !hasDatePublished) add('error', 'L2-ARTICLE-NO-DATE', 'Article 型 JSON-LD 缺 datePublished');
   /* 更新日期是新鮮度訊號。只有 datePublished 而沒有 dateModified，
      等於告訴搜尋引擎「這頁自發佈以來沒動過」——即使你其實一直在更新。
@@ -737,6 +762,67 @@ function auditPage(rawHtml, page) {
      不該全部丟給人工判讀（L4 的其餘條目才需要人看）。 */
   if (articleish && !hasAuthor) {
     add('warn', 'L2-ARTICLE-NO-AUTHOR', 'Article 型 JSON-LD 缺 author——YMYL 主題下「內容由誰撰寫」是評分的第一要件');
+  }
+
+  /* ── 讀者看得到的作者資訊 ──────────────────────────────────────────
+     L2-ARTICLE-NO-AUTHOR 只看 JSON-LD，那是寫給機器的。Google 的自評問題問的是
+     **訪客**：「Is it self-evident to your visitors who authored your content?」
+     「Do pages carry a byline, where one might be expected?」
+     （creating-helpful-content〈Who〉）。JSON-LD 填了 author、頁面上卻看不到名字，
+     兩條規則各管一半，不重疊。
+
+     看的範圍是 body 扣掉 nav／footer／aside，**保留 header**：署名常在文章的
+     <header> 裡。footer 的「© 2026 某某」刻意不算——版權宣告不是署名。
+
+     判定「有署名」任一成立即可：
+       ① rel="author"／itemprop="author"／class 或 id 含 author、byline
+       ② JSON-LD 的作者名出現在可見文字中
+       ③ 可見文字有「作者：」「文／」「By 名字」這類署名句型 */
+  const bylineScope = stripTags((bodyM ? bodyM[1] : dom).replace(/<(nav|footer|aside)\b[\s\S]*?<\/\1>/gi, ''));
+  const bylineMarker = /<[^>]+\b(?:rel\s*=\s*["']author["']|itemprop\s*=\s*["']author["']|(?:class|id)\s*=\s*["'][^"']*\b(?:author|byline)[^"']*["'])/i.test(dom);
+  const nameVisible = authorNames.some((nm) => nm.trim().length >= 2 && bylineScope.includes(nm.trim()));
+  const bylinePhrase = /(?:作者|撰文|文字)\s*[：:／/]|文\s*[／/]\s*\S|\bBy\s+\p{Lu}/u.test(bylineScope);
+  const hasByline = bylineMarker || nameVisible || bylinePhrase;
+  if (articleish && !hasByline) {
+    add(isNoindex ? 'info' : 'warn', 'L2-BYLINE-MISSING',
+      `文章頁看不到作者署名${hasAuthor ? '（JSON-LD 有 author，但名字沒出現在頁面上）' : ''}——Google 自評問題：「Do pages carry a byline, where one might be expected?」${isNoindex ? '——本頁已 noindex' : ''}`);
+  }
+  /* 有署名但連不到作者背景：Google 的下一個問題正是「Do bylines lead to further
+     information about the author」，Expertise 區也寫明「links to an author page
+     or a site's About page」。
+
+     這裡只先記下「rel=author 或網址字樣像作者頁」的連結；**最後判定在站層級**——
+     關於頁不一定叫 about（實測：/vision 標了 AboutPage），只有看過全站才知道
+     哪些路徑是關於頁。只看網址字樣的第一版在真實站上誤報了 28 頁。 */
+  const authorLink = /<a\b[^>]*\brel\s*=\s*["'][^"']*\bauthor\b/i.test(dom)
+    || /<a\b[^>]*\bhref\s*=\s*["'][^"']*(?:\/about|\/author|\/authors|\/team|\/profile|關於|%E9%97%9C%E6%96%BC)[^"']*["']/i.test(dom);
+  const bylineNoLink = articleish && hasByline && !authorLink;
+
+  /* ── 結構化資料的內容要對讀者可見 ────────────────────────────────────
+     Google 結構化資料一般準則：「Don't mark up content that is not visible to readers
+     of the page.」違反的後果是失去複合式結果資格、嚴重時人工處置——
+     官方同段也寫明「it doesn't affect how the page ranks in Google web search」，
+     所以訊息不講排名。
+
+     比對方式：兩邊都正規化（全形空白、連續空白、大小寫），取標記文字的前 40 字元
+     去可見文字裡找。只取前段是因為 headline 常比頁面 H1 多一段副標或站名。 */
+  if (markedUp.length) {
+    const norm = (s) => decodeEntities(s).replace(/[\s　]+/g, ' ').trim().toLowerCase();
+    const visible = norm(stripTags(bodyM ? bodyM[1] : dom));
+    /* 反方向也要認：headline 常是「Week 1: 主標」而頁面 H1 只寫「主標」，
+       序號放在別的元素裡。只要某個 H1 整句包含在標記文字中，就算看得到。 */
+    const h1s = [...dom.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map((m) => norm(stripTags(m[1]))).filter((h) => h.length >= 8);
+    const missing = markedUp.filter((m) => {
+      const full = norm(m.text);
+      const needle = full.slice(0, 40);
+      if (needle.length < 4 || visible.includes(needle)) return false;
+      return !h1s.some((h) => full.includes(h));
+    });
+    if (missing.length) {
+      add(isNoindex ? 'info' : 'warn', 'L2-JSONLD-NOT-VISIBLE',
+        `JSON-LD 標了頁面上看不到的內容：${missing.slice(0, 2).map((m) => `${m.kind}「${m.text.slice(0, 30)}」`).join('、')}${missing.length > 2 ? ` 等 ${missing.length} 項` : ''}——Google 準則：「Don't mark up content that is not visible to readers of the page.」影響複合式結果資格，不影響排名`,
+        missing.length);
+    }
   }
 
   /* ── L3 頁層級：被生成式引擎引用的訊號 ──────────────────────────────
@@ -857,9 +943,11 @@ function auditPage(rawHtml, page) {
   return {
     findings: f,
     meta: {
-      title, desc, lang, types: [...types],
+      title, titleCore, desc, lang, types: [...types],
+      hasContactLink: /<a\b[^>]*\bhref\s*=\s*["'](?:mailto|tel):/i.test(dom),
       noindex: Boolean(robotsMeta && /noindex/i.test(robotsMeta)),
       internalHrefs: [...uniqueInternal],
+      bylineNoLink,
     },
   };
 }
@@ -1027,6 +1115,89 @@ function auditSite(pages, root) {
   }
   for (const [t, ps] of byTitle) if (ps.length > 1) add('error', 'SITE-TITLE-DUP', `${ps.length} 頁共用同一個 <title>：「${t.slice(0, 40)}」→ ${ps.slice(0, 3).join(', ')}${ps.length > 3 ? ' …' : ''}`);
   for (const [d, ps] of byDesc) if (ps.length > 1) add('warn', 'SITE-DESC-DUP', `${ps.length} 頁共用同一段 description → ${ps.slice(0, 3).join(', ')}${ps.length > 3 ? ' …' : ''}`);
+
+  /* ── 標題近似重複 ────────────────────────────────────────────────────
+     SITE-TITLE-DUP 只抓「完全相同」。同系列頁（產品款式、圖樣、地區頁）常是
+     「A 款 xxx：結構、參數與線長」「B 款 xxx：結構、參數與線長」——差一個詞，
+     完全相同的檢查抓不到。
+
+     ⚠ 只報 info，而且訊息不說「會被懲罰」：Google〈Consolidate duplicate URLs〉
+     把「duplicate or very similar pages」放在同一套 canonical 處理裡——後果是
+     **只挑一頁當代表**，不是懲罰。兩頁若回答的是不同問題，相似是正常的；
+     這條只是讓人一眼看到哪些頁的標題沒把差異放在前面。
+
+     比較的是 L1 算出的**資訊核心**（去掉站名後綴），而且只在同語言內比：
+     中英對照頁標題相似是多語版本，不是撞題。
+     相似度用字元 bigram 的 Dice 係數——中日韓文沒有空白可斷詞，bigram 對兩種文字都成立。 */
+  const bigrams = (s) => {
+    const t = s.toLowerCase().replace(/[\s\p{P}]+/gu, '');
+    const out = new Map();
+    for (let i = 0; i < t.length - 1; i++) { const g = t.slice(i, i + 2); out.set(g, (out.get(g) || 0) + 1); }
+    return out;
+  };
+  const dice = (a, b) => {
+    let inter = 0, na = 0, nb = 0;
+    for (const v of a.values()) na += v;
+    for (const v of b.values()) nb += v;
+    for (const [g, v] of a) if (b.has(g)) inter += Math.min(v, b.get(g));
+    return na + nb ? (2 * inter) / (na + nb) : 0;
+  };
+  const NEAR_DUP = 0.7;   // 門檻，見 SKILL.md〈SITE-TITLE-NEAR-DUP〉的校準紀錄
+  const titled = pages
+    .filter((p) => p.meta.titleCore && !p.meta.noindex)
+    .slice(0, 3000)       // O(n²)：大站只比前 3000 頁，避免跑不完
+    /* L1 的核心只切 · | ｜ 後的站名；「… — 站名」這種破折號後綴也要切掉，
+       否則全站共用的後綴會把每一對的相似度都墊高（實測把系列文誤報成撞題）。 */
+    .map((p) => {
+      /* 只比第一段：「Week 27 · Family Investing Course」的第二段是欄目名，
+         同欄目的每一頁都有，會把整個欄目墊成撞題（實測誤報過）。 */
+      const first = p.meta.titleCore.split(/\s*[·|｜]\s*/)[0];
+      const core = (first.length >= 6 ? first : p.meta.titleCore).replace(/\s+[—–-]\s+[^—–-]{1,24}$/, '');
+      return { page: p.page, lang: (p.meta.lang || '').split('-')[0].toLowerCase(), core, g: bigrams(core) };
+    });
+  const pairs = [];
+  for (let i = 0; i < titled.length; i++) {
+    for (let j = i + 1; j < titled.length; j++) {
+      const a = titled[i], b = titled[j];
+      if (a.lang !== b.lang || a.core === b.core) continue;  // 跨語言不比；完全相同歸 SITE-TITLE-DUP
+      const s = dice(a.g, b.g);
+      if (s >= NEAR_DUP) pairs.push({ a, b, s });
+    }
+  }
+  if (pairs.length) {
+    pairs.sort((x, y) => y.s - x.s);
+    const sample = pairs.slice(0, 3).map(({ a, b, s }) => `「${a.core.slice(0, 24)}」≈「${b.core.slice(0, 24)}」（${Math.round(s * 100)}%）`).join('；');
+    add('info', 'SITE-TITLE-NEAR-DUP', `${pairs.length} 組同語言頁面的標題核心相似度 ≥ ${NEAR_DUP * 100}%：${sample}——若各自回答不同問題，把區別放到標題最前面；若回答同一個問題，考慮合併或設 canonical（Google 會在相似頁中只挑一頁當代表）`);
+  }
+
+  /* ── 站層級信任訊號：關於頁、聯絡方式 ────────────────────────────────
+     Google 自評問題（Expertise）：「background about the author or the site that
+     publishes it, such as through links to an author page or a site's About page」。
+     有沒有關於頁是機械可判定的；寫得好不好不是，那留給 L4。
+
+     認定方式：路徑名（about／author／team／profile／關於）或 JSON-LD 標了
+     AboutPage／ProfilePage。聯絡方式另外接受任何一頁有 mailto:／tel: 連結——
+     很多個人站沒有獨立聯絡頁，Email 放在頁尾，那也算。 */
+  const pathOf = (p) => decodeURIComponent(p.page).toLowerCase();
+  const aboutRe = /(?:^|\/)(?:about(?:-us|-me)?|authors?|team|profile|關於[^/]*)(?:\/|\.html$|$)/;
+  const hasAbout = pages.some((p) => aboutRe.test(pathOf(p)) || p.meta.types.some((t) => t === 'AboutPage' || t === 'ProfilePage'));
+  /* L2-BYLINE-NO-AUTHOR-LINK 的最後判定：頁面層級只認得網址字樣，這裡補上
+     「連到任何一個被認定為關於頁的路徑」也算。相對路徑依頁面位置解析。 */
+  const norm = (u) => decodeURIComponent(u).replace(/index\.html$/, '').replace(/\/$/, '').toLowerCase();
+  const aboutPaths = new Set(pages
+    .filter((p) => aboutRe.test(pathOf(p)) || p.meta.types.some((t) => t === 'AboutPage' || t === 'ProfilePage'))
+    .map((p) => norm('/' + p.page)));
+  for (const p of pages.filter((x) => x.meta.bylineNoLink)) {
+    const linksAbout = p.meta.internalHrefs.some((h) => {
+      try { return aboutPaths.has(norm(new URL(h, `https://x/${p.page}`).pathname)); } catch { return false; }
+    });
+    if (!linksAbout) add('info', 'L2-BYLINE-NO-AUTHOR-LINK', '有作者署名，但頁面上沒有連到作者頁或關於頁的連結——Google 自評問題：「Do bylines lead to further information about the author…?」', p.page);
+  }
+
+  if (!hasAbout) add('warn', 'SITE-ABOUT-MISSING', '找不到關於頁或作者頁（路徑 about／author／team／關於，或 AboutPage／ProfilePage 標記）——Google 自評問題把「links to an author page or a site\'s About page」列為可信度的佐證');
+  const contactRe = /(?:^|\/)(?:contact(?:-us)?|聯絡[^/]*|聯繫[^/]*)(?:\/|\.html$|$)/;
+  const hasContact = pages.some((p) => contactRe.test(pathOf(p)) || p.meta.hasContactLink || p.meta.types.includes('ContactPage'));
+  if (!hasContact) add('info', 'SITE-CONTACT-MISSING', '找不到聯絡方式（聯絡頁、mailto:／tel: 連結或 ContactPage 標記）——有付費交易的站，Rater Guidelines 會把客服／聯絡資訊不足判為低品質（p.63）');
   /* 這條要抓的是「同一個語言的兩種寫法」（zh-TW vs zh-Hant），不是「網站有兩種語言」。
      多語網站本來就會有 zh-TW 與 en，那是正確狀態不是錯誤——原本的實作只看
      langs.size > 1，於是把「做對了 i18n」報成問題。

@@ -247,7 +247,42 @@ async function checkMachineCatalog() {
     present.length);
 }
 
+/* ── AGENT-BOT-CHALLENGE ────────────────────────────────────────────────────
+ * Google〈Moving to a CDN without overwhelming your origin〉（2026-11）：CDN／WAF
+ * 對自動化請求丟 CAPTCHA 或挑戰頁時「Google's crawlers fail the test」，放著不管
+ * 頁面會「begin to drop out of Search」；解法是「allow verified bots」。
+ *
+ * ⚠ 這條測不到它真正想知道的事，所以只報 info，而且要講清楚為什麼：
+ *   官方的解法是放行**經驗證的**爬蟲（看 IP，不是看 User-Agent）。所以從這裡
+ *   冒充 Googlebot 的 UA 去探測，被擋才是**正確設定**——那種比對會把做對的站
+ *   報成錯，刻意不做。cloaking（給爬蟲和使用者不同內容）的 UA 比對同理，不做。
+ *
+ *   能誠實說的只有：「一般自動化客戶端拿到的是挑戰頁」＝這個站開了全面性的
+ *   機器人防護。有沒有替 verified bots 開例外，要到 Search Console 的網址檢查
+ *   （即時測試）看 Googlebot 實際拿到什麼。 */
+async function checkBotChallenge() {
+  const r = await probe('/', { accept: 'text/html' });
+  if (!r.ok) { add('warn', 'AGENT-PROBE-FAILED', `首頁挑戰頁探測失敗（${r.error}）`); return; }
+  const mitigated = (r.headers.get('cf-mitigated') || '').toLowerCase();
+  const challengeBody = /just a moment\.\.\.|challenge-platform|cf-chl-|attention required|verify you are (?:a )?human|g-recaptcha|h-captcha|captcha-delivery/i.test(r.body);
+  const blockedStatus = [403, 429, 503].includes(r.status);
+  if (mitigated === 'challenge' || (challengeBody && (blockedStatus || r.body.length < 20000))) {
+    add('info', 'AGENT-BOT-CHALLENGE',
+      `一般自動化請求拿到挑戰頁（HTTP ${r.status}${mitigated ? `、cf-mitigated: ${mitigated}` : ''}）——全面性機器人防護已開啟。`
+      + 'Google 說挑戰頁會讓爬蟲「fail the test」、頁面逐漸掉出搜尋，解法是放行 verified bots。'
+      + '本工具冒充不了經驗證的爬蟲，無法判定例外是否已設：到 Search Console 網址檢查用「測試線上網址」確認 Googlebot 拿到的是正文');
+  } else if (r.status === 403) {
+    add('info', 'AGENT-BOT-CHALLENGE',
+      '首頁對自動化請求回 HTTP 403（沒有辨識出挑戰頁特徵）——若是為了限流，Google 建議暫時性煞車改用 429／503；'
+      + '若是擋機器人，確認 verified bots 有被放行（Search Console 網址檢查）');
+  } else if (blockedStatus) {
+    add('info', 'AGENT-BOT-CHALLENGE',
+      `首頁對自動化請求回 HTTP ${r.status}——這是 Google 建議的暫時性限流碼，官方說只該用「a few hours, or 1-2 days at most」；持續更久就要查`);
+  }
+}
+
 /* ── 執行 ──────────────────────────────────────────────────────────────── */
+await checkBotChallenge();
 await checkSoft404();
 await checkMachineFiles();
 await checkSitemapProbeGap();

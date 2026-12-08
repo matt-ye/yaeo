@@ -96,7 +96,7 @@ node scripts/agent-check.mjs --site https://example.com
 
 整支跑完個位數請求，請求間留 300ms，UA 表明身分（`yaeo-agent-check/1.0`）。
 
-**10 條規則**：
+**11 條規則**：
 
 | 代碼 | 級 | 抓什麼 | 修完怎麼確認 |
 |---|---|---|---|
@@ -110,6 +110,7 @@ node scripts/agent-check.mjs --site https://example.com
 | `AGENT-MD-NEGOTIATION` | info | `Accept: text/markdown` 沒有內容協商 | 順便報 HTML 有多少比例不是正文 |
 | `AGENT-MACHINE-CATALOG` | info | 有沒有 `.well-known` 機器可讀目錄 | 沒 API 就該是空的，**不要補空殼** |
 | `AGENT-PROBE-FAILED` | warn | 某次探測連不上 | **這條代表「無法判定」，不是通過** |
+| `AGENT-BOT-CHALLENGE` | info | 一般自動化請求拿到挑戰頁（CAPTCHA、`cf-mitigated: challenge`）或 403 | Search Console 網址檢查用「測試線上網址」看 Googlebot 拿到的是不是正文。**本工具冒充不了經驗證的爬蟲**，所以這條只能說「防護開著」，說不了「例外有沒有設」 |
 
 > ⚠ **`info` 那幾條不是待辦清單。** 內容站沒有 API 就不該有 `openapi.json`；
 > `/sitemap.xml` 404 而 robots.txt 宣告正確**不是錯誤**，是 Astro 等框架的預設產物形狀。
@@ -166,6 +167,11 @@ node scripts/agent-check.mjs --site https://example.com
 | `L2-JSONLD-INVALID` | JSON-LD 語法錯誤——整段會被搜尋引擎忽略，等於沒寫 |
 | `L2-ARTICLE-NO-AUTHOR` | Article 補 `author`。**YMYL 的第一要件是「誰寫的」** |
 | `L2-FUTURE-DATE` | `datePublished` 在未來＝頁面已上線卻宣稱未發佈。多半是把「排程日」當發佈日 |
+| `L2-BYLINE-MISSING` | 文章頁加上**讀者看得到的**署名。JSON-LD 的 `author` 是給機器的，這條管的是訪客——Google 自評問題原文：「Do pages carry a byline, where one might be expected?」。頁尾的「© 某某」不算 |
+| `L2-BYLINE-NO-AUTHOR-LINK` | 署名做成連到作者頁或關於頁的連結（或加 `rel="author"`）。下一個自評問題就是「Do bylines lead to further information about the author」 |
+| `L2-JSONLD-NOT-VISIBLE` | JSON-LD 的 headline／FAQ 問題／商品名要在頁面上看得到。Google 準則：「Don't mark up content that is not visible to readers of the page.」後果是失去複合式結果資格，官方同段明寫**不影響排名**，所以不必恐慌，但要修 |
+| `SITE-ABOUT-MISSING` | 加一個關於頁或作者頁，並從文章署名連過去。Google 的 Expertise 自評問題直接點名「links to an author page or a site's About page」 |
+| `SITE-TITLE-NEAR-DUP` | info。同系列頁把**區別放在標題最前面**（「Spiral Dense：…」而不是「捕夢網網紋 Spiral Dense…」的變體堆在中間）。兩頁若回答同一個問題才考慮合併——Google 對相似頁的處理是只挑一頁當代表，不是懲罰 |
 | `SITE-DEAD-INTERNAL-LINK` | 站內連結指向不存在的路徑。**會處理 clean URL**——連結寫 `/gallery`、輸出檔是 `gallery.html` 不算死連結（見下） |
 | `SITE-SITEMAP-NOINDEX-CONFLICT` | sitemap 邀請爬蟲來看一個標了 `noindex` 的頁——矛盾訊號 |
 | `SITE-ROBOTS-MISSING` / `SITE-SITEMAP-MISSING` | 兩個最基本的站層級檔案 |
@@ -375,6 +381,40 @@ FeatGEO 的 `list_density`、[SAGEO Arena](https://arxiv.org/abs/2602.12187) 的
 > ⚠ 第 1、2 條的「教育型內容 vs 個別化建議」二分，是從 §3.4.1 的 Experience-vs-Expertise
 > 框架**推論**出來的，指南並無此明文條款。引用時要標明這層推論落差。
 
+#### helpful content 自評清單（逐頁人工判讀，2026-12 新增）
+
+上面十條管的是 YMYL。**不是 YMYL 的一般內容**，用 Google〈Creating helpful, reliable,
+people-first content〉的自評問題逐頁過一遍。下表的英文是官方原句（2026-12-08 逐字核對，
+該頁 Last updated 2026-10-05）；「自動規則」欄是本 skill 能替你機械檢查到的部分。
+
+| 面向 | Google 自評問題（原文） | 自動規則 |
+|---|---|---|
+| 原創 | Does the content provide original information, reporting, research, or analysis? | `L3-GEO-SIGNALS-*` 只數得到統計與出處，數不到「是不是你自己的」 |
+| 完整 | Does the content provide a substantial, complete, or comprehensive description of the topic? | 無（`L2-THIN-CONTENT` 只量字數） |
+| 洞見 | Does the content provide insightful analysis or interesting information that is beyond the obvious? | 無 |
+| 加值 | If the content draws on other sources, does it avoid simply copying or rewriting those sources, and instead provide substantial additional value and originality? | 無 |
+| 標題 | Does the main heading or page title provide a descriptive, helpful summary of the content? | `L1-TITLE-*` 只管長度 |
+| 不誇大 | Does the main heading or page title avoid exaggerating or being shocking in nature? | 無 |
+| 收藏 | Is this the sort of page you'd want to bookmark, share with a friend, or recommend? | 無 |
+| 比較 | Does the content provide substantial value when compared to other pages in search results? | 無 |
+| 信任 | Does the content present information in a way that makes you want to trust it, such as clear sourcing, evidence of the expertise involved, background about the author or the site that publishes it, such as through links to an author page or a site's About page? | `SITE-ABOUT-MISSING`、`L2-BYLINE-NO-AUTHOR-LINK` |
+| 作者 | Is it self-evident to your visitors who authored your content? ／ Do pages carry a byline, where one might be expected? | `L2-BYLINE-MISSING` |
+| 錯誤 | Does the content have any easily-verified factual errors? | 無 |
+| AI 揭露 | Is the use of automation, including AI-generation, self-evident to visitors through disclosures or in other ways? | 無 |
+
+**判讀時的三個提醒：**
+
+1. **「第一手經驗」在這頁沒有獨立的問題**。它在 E-E-A-T 的 Experience，依據是上面第 2 條
+   （Rater Guidelines p.26, p.28）。寫「我實際做了什麼、結果如何、哪裡出乎意料」比加形容詞有用。
+2. **不要為了過清單去編經驗或數字**。沒做過的實測寫「沒有測過」，比編一個有說服力。
+3. **這跟 AI 引用的關係要分開講**：Google 說它的生成式 AI 功能「are rooted in our core Search
+   ranking」與品質系統，所以這份清單會透過 Google 的品質判斷影響 AI 摘要；
+   **對其他 AI 引擎沒有證據**——那邊有實證的是 `L3-GEO-SIGNALS-*` 與站外聲量。
+
+> 這份清單的起因：[AKSEO Labs](https://akseolabs.com/) 的整站內容檢查器用 LLM 判讀 12 項，
+> 它指出的缺口多半落在這裡。**依據一律引 Google 原頁，不引該工具**——它沒有公開逐項依據與校準，
+> 查證紀錄見 `watch/investigated.json` 的 `akseolabs-content-checker`。
+
 ## 寫作階段：GEO 五戰術
 
 唯一有同行評審實驗支持的 AEO 戰術（Princeton 等，KDD 2024；論文報告最高約 40% 可見度提升，
@@ -513,6 +553,25 @@ FeatGEO 的 `list_density`、[SAGEO Arena](https://arxiv.org/abs/2602.12187) 的
 > **降級讓這些頁不再產生 error，那至少要有一個地方能一眼掃過去。**
 > 也因為它報的是正常狀態，級別是 `info` 而不是 `warn`——它不是叫你去修。
 
+### `SITE-TITLE-NEAR-DUP` 的門檻校準（2026-12-08）
+
+相似度是標題資訊核心（去掉站名後綴，含 `— 站名` 這種破折號後綴）的字元 bigram Dice 係數。
+門檻 **0.7**，用真實標題校準：
+
+| 標題對 | 相似度 | 該不該報 |
+|---|---|---|
+| Ascend／Descend dreamcatcher web pattern | 95% | 報 |
+| Core／Halo dreamcatcher web pattern | 84% | 報 |
+| Core／Halo 捕夢網網紋：結構、參數與線長 | 73% | 報 |
+| Spiral Dense／Spiral Linear 捕夢網網紋：結構、參數與線長 | 71% | 報 |
+| How to write a grant／research proposal | 69% | 不報（不同主題） |
+| One More Step 第 3 週：資料清理／第 4 週：視覺化 | 67% | 不報（系列文） |
+
+前四組是 AKSEO Labs 在真實站上標出的撞題（它用標題＋H1＋描述算，得 86–92%）。
+**0.8 會漏掉中文那兩組**：中文標題的共同後綴長、差異只在前面的英文詞，bigram 稀釋得多。
+0.7 與「不該報」的兩組只差 1–2 個百分點，所以這條**只報 info**——門檻離誤報很近，
+不能讓它變成待辦清單。要調門檻，先把新的真實標題對加進這張表。
+
 ## 已知限制
 
 - 正則解析，不是 DOM 解析：巢狀異常結構可能誤判。發現誤判時回頭修腳本的正則，不要改結論遷就工具
@@ -645,9 +704,10 @@ node skills/seo-aeo-audit/test/noindex-downgrade.test.mjs
 node skills/seo-aeo-audit/test/geo-quote-detection.test.mjs
 node skills/seo-aeo-audit/test/agent-check-rules.test.mjs
 node skills/seo-aeo-audit/test/fake-heading.test.mjs
+node skills/seo-aeo-audit/test/trust-signals.test.mjs
 ```
 
-零相依，直接跑。59 條規則裡只有這幾條有測試——**不是因為別條不重要，
+零相依，直接跑。66 條規則裡只有這幾條有測試——**不是因為別條不重要，
 是因為只有這幾條的「判準」出過問題**：
 
 | 測試 | 出過什麼事 |
@@ -713,7 +773,7 @@ node skills/seo-aeo-audit/test/fake-heading.test.mjs
 
 ## 完整規則索引
 
-**60 條規則**：L1 13／L2 29／L3 4／SITE 14。
+**66 條規則**：L1 13／L2 32／L3 4／SITE 17。
 上面〈逐項怎麼修〉是策展過的常見項，這裡是全部。
 
 > 這份索引由 `test/rule-index.test.mjs` 守著：新增規則卻沒補進來，測試會失敗並
@@ -742,7 +802,7 @@ node skills/seo-aeo-audit/test/fake-heading.test.mjs
 | `L1-TWITTER-CARD-MISSING` | info | 缺 `twitter:card` |
 | `L1-TWITTER-SITE-MISSING` | info | 有 `twitter:creator` 但缺 `twitter:site`（作者帳號 vs 網站帳號，用途不同） |
 
-### L2 內容結構（29）
+### L2 內容結構（32）
 
 | 代碼 | 級別 | 是什麼 |
 |---|---|---|
@@ -766,6 +826,9 @@ node skills/seo-aeo-audit/test/fake-heading.test.mjs
 | `L2-JSONLD-MISSING` | warn／info | 完全沒有結構化資料。noindex 頁降 info（複合式結果與 AI 引用都以已被索引為前提） |
 | `L2-ARTICLE-NO-DATE` | error | Article 型缺 `datePublished` |
 | `L2-ARTICLE-NO-AUTHOR` | warn | Article 型缺 `author`。**YMYL 的第一要件是「誰寫的」** |
+| `L2-BYLINE-MISSING` | warn／info | 文章頁上**讀者看不到**作者署名（看 body 扣掉 nav／footer／aside；頁尾的版權宣告不算）。noindex 頁降 info |
+| `L2-BYLINE-NO-AUTHOR-LINK` | info | 有署名，但本頁沒有連到作者頁／關於頁的連結 |
+| `L2-JSONLD-NOT-VISIBLE` | warn／info | JSON-LD 的 headline、FAQ 問題或商品名在頁面上找不到。影響複合式結果資格，不影響排名。noindex 頁降 info |
 | `L2-FUTURE-DATE` | warn | `datePublished` 在未來＝頁面已上線卻宣稱未發佈。多半是把排程日當發佈日 |
 | `L2-NO-MODIFIED-DATE` | info | 有 `datePublished` 無 `dateModified`。⚠ **不要為了消這條而填假日期**——沒有機制與刻意留空是兩回事，見〈調整門檻時的原則〉 |
 | `L2-NO-TIME-TAG` | info | 日期只是純文字，沒有帶 `datetime` 的 `<time>` |
@@ -785,7 +848,7 @@ node skills/seo-aeo-audit/test/fake-heading.test.mjs
 | `L3-GEO-SIGNALS-NONE` | info | Article 完全沒有可引用訊號（統計、引述、出處） |
 | `L3-GEO-SIGNALS-THIN` | info | 可引用訊號偏少。**刻意不給目標數字**——論文沒有提供閾值 |
 
-### SITE 站層級（14）
+### SITE 站層級（17）
 
 | 代碼 | 級別 | 是什麼 |
 |---|---|---|
@@ -795,6 +858,9 @@ node skills/seo-aeo-audit/test/fake-heading.test.mjs
 | `SITE-SITEMAP-NOINDEX-CONFLICT` | warn | sitemap 邀請爬蟲來看一個標了 `noindex` 的頁——矛盾訊號 |
 | `SITE-TITLE-DUP` | error | 多頁共用同一個 `<title>`＝告訴搜尋引擎這幾頁是重複內容 |
 | `SITE-DESC-DUP` | warn | 多頁共用同一段 description |
+| `SITE-TITLE-NEAR-DUP` | info | 同語言頁面的標題核心相似度 ≥ 70%（完全相同歸 `SITE-TITLE-DUP`）。**不是懲罰訊號**——Google 只會在相似頁中挑一頁當代表 |
+| `SITE-ABOUT-MISSING` | warn | 整站找不到關於頁或作者頁 |
+| `SITE-CONTACT-MISSING` | info | 整站找不到聯絡方式（聯絡頁、`mailto:`／`tel:`、ContactPage） |
 | `SITE-LANG-INCONSISTENT` | warn | 同一語言用了多種寫法（`zh-TW` 與 `zh-Hant` 混用）。**不是「站上有多種語言」**——那是雙語站該有的樣子 |
 | `SITE-DEAD-INTERNAL-LINK` | error | 站內連結指向不存在的路徑。**會處理 clean URL 與百分比編碼**（見〈已知限制〉） |
 | `SITE-RSS-MISSING` | warn | 沒有 RSS feed——那是 LLM 抓內容的常用管道 |
@@ -828,6 +894,11 @@ node skills/seo-aeo-audit/test/fake-heading.test.mjs
 | [Google robots.txt 規範](https://developers.google.com/search/docs/crawling-indexing/robots/robots_txt) | `SITE-ROBOTS-*`、`SITE-AI-*` |
 | [Google 結構化資料總覽](https://developers.google.com/search/docs/appearance/structured-data/search-gallery) | `L2-JSONLD-*`、`L2-ARTICLE-*` |
 | [Google AI 功能與你的網站](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | `SITE-LLMSTXT-MISSING` 的措辭 |
+| [Google：Creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) | L4 helpful content 自評清單、`L2-BYLINE-*`、`SITE-ABOUT-MISSING` |
+| [Google 結構化資料一般準則](https://developers.google.com/search/docs/appearance/structured-data/sd-policies) | `L2-JSONLD-NOT-VISIBLE` |
+| [Google：Consolidate duplicate URLs](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) | `SITE-TITLE-NEAR-DUP` 的「不是懲罰」措辭 |
+| [Google：AI features and your website](https://developers.google.com/search/docs/appearance/ai-features) | L4 清單與 AI 引用的關係（生成式功能沿用核心排名與品質系統） |
+| [Google：Moving to a CDN（2026-11-11）](https://developers.google.com/search/blog/2026/11/crawling-cdn) | `AGENT-BOT-CHALLENGE` |
 | [Ahrefs llms.txt 研究](https://ahrefs.com/blog/llmstxt-study/)（137,210 網域） | llms.txt 97% 零抓取；編碼代理是唯一明顯消費端 |
 | [SE Ranking](https://seranking.com/blog/llms-txt/)（約 30 萬網域）／[OtterlyAI](https://otterly.ai/blog/the-llms-txt-experiment/)（90 天日誌） | 同上，方法不同、結論同向 |
 
