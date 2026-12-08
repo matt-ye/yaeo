@@ -367,6 +367,53 @@
         }
       ],
       "recheckWhen": "讀完 2609.34951 與 2610.15033 全文時；或其中任一篇有同行評審版時。"
+    },
+    {
+      "id": "hidden-text-and-cloaking",
+      "topic": "隱藏文字（hidden text）與 cloaking 的自動偵測",
+      "investigated": "2026-12-08",
+      "conclusion": "no-rules",
+      "summary": [
+        "兩者都在 Google 垃圾內容政策裡有明文，但都不做成自動規則：",
+        "",
+        "隱藏文字：政策明列合法例外——「Accordion or tabbed content」、slideshow、tooltip、",
+        "「Text that's only accessible to screen readers」。這些在靜態 HTML 裡與違規手法",
+        "（CSS 推出畫面外、font-size 或 opacity 設 0）用的是同一批 CSS，分不開。",
+        "誤報會落在做對無障礙的站上，代價比漏報大。",
+        "",
+        "cloaking：要比對「爬蟲看到的」與「使用者看到的」，但 Google 要求站方只放行",
+        "verified bots（依 IP 驗證）。從外部冒充 Googlebot UA 被擋或拿到不同內容，",
+        "正是正確設定的表現——UA 比對會把做對的站報成 cloaking。",
+        "能誠實做的只有 AGENT-BOT-CHALLENGE（info）：一般自動化請求拿到挑戰頁。"
+      ],
+      "queriesRun": [
+        "developers.google.com/search/docs/essentials/spam-policies（Cloaking、Hidden text and links 兩節，2026-12-08 逐字核對）",
+        "developers.google.com/search/blog/2026/11/crawling-cdn"
+      ],
+      "evidence": [
+        {
+          "kind": "counter",
+          "what": "隱藏文字的合法例外與違規手法在靜態 HTML 中無法區分",
+          "examples": [
+            "https://developers.google.com/search/docs/essentials/spam-policies"
+          ]
+        },
+        {
+          "kind": "counter",
+          "what": "官方要求依驗證放行爬蟲，外部 UA 偽裝探測不能代表真實爬蟲看到的內容",
+          "examples": [
+            "https://developers.google.com/search/blog/2026/11/crawling-cdn"
+          ]
+        },
+        {
+          "kind": "not-a-source",
+          "what": "AKSEO Labs 有 hidden-content-scanner 與 cloaking-detector 兩個工具，是這次評估的起因；未公開判準",
+          "examples": [
+            "https://akseolabs.com/tools/"
+          ]
+        }
+      ],
+      "recheckWhen": "Google 提供可程式化取得「Googlebot 實際看到的版本」的公開介面，或垃圾政策改寫例外清單時。"
     }
   ]
 }

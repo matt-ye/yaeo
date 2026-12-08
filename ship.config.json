@@ -3,7 +3,7 @@
   "repo": "yaeo",
   "homepage": "mattye.dev/projects/agent-skills",
   "install": "github.com/matt-ye/yaeo",
-  "summary": "YAEO — 把「網站對搜尋引擎與 AI 引擎的可見度」變成可逐條檢查、每條都附出處的東西。四層檢核、59 條規則、零相依。",
+  "summary": "YAEO — 把「網站對搜尋引擎與 AI 引擎的可見度」變成可逐條檢查、每條都附出處的東西。四層檢核、66 條規則、零相依。",
   "category": "Web Development",
   "tags": [
     "seo",
@@ -78,7 +78,7 @@
         },
         {
           "type": "cta",
-          "title": "59 條規則，<br>全部開源",
+          "title": "66 條規則，<br>全部開源",
           "highlight": "全部開源",
           "lic": "零相依 · MIT · 或留言「yaeo」，我把連結傳給你"
         }
