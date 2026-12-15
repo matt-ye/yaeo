@@ -335,10 +335,10 @@ number; L4 is left to a human.
 | [Ahrefs llms.txt study](https://ahrefs.com/blog/llmstxt-study/) (137,210 domains) | 97% of llms.txt files never fetched; coding agents the one visible consumer |
 | Google Search Central documentation | Most of L1 / L2 |
 
-Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 28,
+Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 29,
 two of which have a deliberately empty `usedBy` — they record evidence conflicts, not
 grounds for any rule. Topics that were investigated and **failed** the bar live in
-[`watch/investigated.json`](watch/investigated.json) (10 so far), so nobody reruns the same
+[`watch/investigated.json`](watch/investigated.json) (11 so far), so nobody reruns the same
 searches without seeing why they were rejected last time.
 
 `watch/sources.json` is the machine-readable full list, checked monthly by GitHub Actions.
@@ -354,7 +354,7 @@ a change requires reading the original):
 |---|---|---|
 | ① | Are the sources still there, did they quietly change | Three modes by source type: PDFs compare file size, arXiv compares version number, Google devsite compares the page's own `Last updated` |
 | ② | Has the AI crawler list changed | Forward: are the listed names still in the official docs. Reverse: are there crawlers in the docs that aren't on the list |
-| ③ | Has anything appeared that we don't know about | Sweep Google Search Central's blog, GEO/AEO papers on arXiv and the AKSEO Labs blog (via sitemap, leads only), then have a model filter for items worth reading in full |
+| ③ | Has anything appeared that we don't know about | Sweep Google Search Central's blog, GEO/AEO papers on arXiv, the Marketing Science table of contents, and the AKSEO Labs, Ahrefs, Semrush and WebFX blogs (vendor sources are leads only), then have a model filter for items worth reading in full |
 
 The reverse half of ② caught three unlisted crawlers on its first run in 2026-08
 (`OAI-AdsBot`, `Google-CloudVertexBot`, `meta-externalads`). All three were checked and then

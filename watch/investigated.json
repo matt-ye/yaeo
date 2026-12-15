@@ -414,6 +414,66 @@
         }
       ],
       "recheckWhen": "Google 提供可程式化取得「Googlebot 實際看到的版本」的公開介面，或垃圾政策改寫例外清單時。"
+    },
+    {
+      "id": "ai-referral-conversion-2026-12",
+      "topic": "AI 導流的 GA4 轉換數據（跨站研究與廠商報告）",
+      "investigated": "2026-12-15",
+      "conclusion": "no-rules",
+      "summary": [
+        "起因是一份外部文獻回顧，逐條回原文查證後的結論：",
+        "",
+        "這批數據談的是「AI 導流進站之後轉換得好不好」，屬於商業成效，",
+        "不是網站本身可以靜態檢查的性質，所以不加規則。影響的是本 repo 的說法：",
+        "",
+        "1. 唯一同儕審查的跨站研究（Kaiser & Schulze, Marketing Science, 973 個電商站、",
+        "   12 個月）：ChatGPT 導流轉換率高於付費社群、低於自然搜尋與聯盟行銷。",
+        "   ⚠ INFORMS 全文頁 403，只核到摘要與校方頁，刊期月份未確認。",
+        "2. 廠商報告方向不一：Orbit Media（97 個 B2B 站）說 AI 導流轉換約為其他流量 3 倍；",
+        "   Amsive（54 站→33 站）說 LLM 與自然搜尋沒有一致的顯著差異。",
+        "   → 「AI 訪客比較值錢」不是已定的結論，產業、樣本、門檻都會改變答案。",
+        "3. 量很小：WebFX 23 億工作階段中生成式 AI 佔 0.18%；Orbit 約 0.5%。",
+        "4. 納入門檻沒有共識：Orbit ≥100 AI 工作階段、Amsive ≥50 且 ≥5 次轉換、",
+        "   Siege Media ≥250。原回顧寫的「≥100 是實務共識」不成立。",
+        "5. 原回顧有兩處誤讀已更正：Semrush 的 176% 是「Reddit 在 ChatGPT 金融題的",
+        "   引用頻率 176.89%」（平均每題約 1.77 次），不是「高出 176%」；",
+        "   arXiv 2607.14035 寫的是 most reproducible levers，不是「最強」。",
+        "6. Ahrefs 的「23 倍」是 Ahrefs 自己一個站、約 30 天，作者自稱有運氣成分，不能當通則。",
+        "",
+        "可以直接用的一手事實：GA4 自 2026-05-13 有預設管道「AI Assistant」",
+        "（見 sources.json 的 ga4-ai-assistant-channel），寫進 SKILL.md〈修完怎麼確認〉。"
+      ],
+      "queriesRun": [
+        "pubsonline.informs.org/doi/10.1287/mksc.2025.0489（403，改查摘要與校方新聞）",
+        "orbitmedia.com/blog/conversion-rates-ai-search/",
+        "searchengineland.com/what-13-months-of-data-reveals-about-llm-traffic-growth-and-conversions-470115（403，只核到搜尋摘要）",
+        "webfx.com/blog/seo/gen-ai-search-trends/",
+        "ahrefs.com/blog/ai-search-traffic-conversions-ahrefs/",
+        "semrush.com/blog/ai-search-visibility-study-findings/",
+        "arxiv.org/abs/2607.14035",
+        "support.google.com/analytics/answer/9164320（2026-12-15 逐字核對）"
+      ],
+      "evidence": [
+        {
+          "kind": "counter",
+          "what": "轉換成效是進站後的商業結果，不是建置產物裡可檢查的事實；各研究結論方向不一",
+          "examples": [
+            "https://pubsonline.informs.org/doi/full/10.1287/mksc.2025.0489",
+            "https://www.orbitmedia.com/blog/conversion-rates-ai-search/"
+          ]
+        },
+        {
+          "kind": "not-a-source",
+          "what": "廠商或媒體的自家／客戶數據：Orbit、WebFX、SEL（Jason Tabeling，約 18% 轉換率）、Ahrefs（單站）、Semrush、Amsive、Siege Media",
+          "examples": [
+            "https://www.webfx.com/blog/seo/gen-ai-search-trends/",
+            "https://searchengineland.com/what-13-months-of-data-reveals-about-llm-traffic-growth-and-conversions-470115",
+            "https://ahrefs.com/blog/ai-search-traffic-conversions-ahrefs/",
+            "https://www.semrush.com/blog/ai-search-visibility-study-findings/"
+          ]
+        }
+      ],
+      "recheckWhen": "出現第二篇同儕審查的跨站研究，或 Kaiser & Schulze 全文可讀（確認刊期與產業別差異）時；GA4 改動 AI Assistant 管道定義時。"
     }
   ]
 }

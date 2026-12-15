@@ -87,7 +87,10 @@ for (const s of cfg.sources) {
   try {
     /* 先試 HEAD——PDF 與大檔不必整份下載。不支援 HEAD 的站再退回 GET。 */
     let res = await get(s.url, { method: 'HEAD' });
-    if (!res.ok && res.status !== 405) {
+    /* 不能只認 405：support.google.com 對 HEAD 回 404、GET 回 200（2026-12-15 實測）。
+       HEAD 任何失敗都再用 GET 確認一次，GET 也失敗才算連不到。 */
+    if (!res.ok) res = await get(s.url);
+    if (!res.ok) {
       results.push({ ...s, status: 'http-error', detail: `HTTP ${res.status}` });
       continue;
     }

@@ -296,12 +296,12 @@ L4 交給人判讀。
 | [Ahrefs llms.txt 研究](https://ahrefs.com/blog/llmstxt-study/)（137,210 網域） | llms.txt 97% 零抓取；編碼代理是唯一明顯消費端 |
 | Google Search Central 官方文件 | L1／L2 多數規則 |
 
-只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 28 筆完整紀錄，其中兩筆的
+只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 29 筆完整紀錄，其中兩筆的
 `usedBy` **刻意留空**——[`geo-sfe-2026`](https://arxiv.org/abs/2603.29979) 與
 [`e-geo-2026`](https://arxiv.org/abs/2511.20867) 記錄的是證據衝突，不是任何規則的依據。
 
 查證過但**沒通過門檻**的主題另存在 [`watch/investigated.json`](watch/investigated.json)
-（目前 10 筆）。那份檔案的用途是不要重複搜：沒通過的東西如果不寫下來，
+（目前 11 筆）。那份檔案的用途是不要重複搜：沒通過的東西如果不寫下來，
 下一個人會把同一輪搜尋再跑一次，而且看不到上次否決的理由。
 
 `watch/sources.json` 是機器可讀的完整清單，由 GitHub Actions 每月檢查是否失效。
@@ -316,7 +316,7 @@ L4 交給人判讀。
 |---|---|---|
 | ① | 出處還在不在、有沒有悄悄改版 | 依來源性質分三種模式：PDF 比檔案大小、arXiv 比版本號、Google devsite 比頁面自帶的 `Last updated` |
 | ② | AI 爬蟲清單有沒有變 | 正向：清單裡的名稱是否仍在官方文件裡；反向：文件裡有沒有清單外的新爬蟲 |
-| ③ | 有沒有出現我們還不知道的東西 | 掃 Google Search Central 部落格、arXiv 的 GEO／AEO 論文與 AKSEO Labs 部落格（sitemap，只當線索），交給模型篩出「值得回去讀原文」的項目 |
+| ③ | 有沒有出現我們還不知道的東西 | 掃 Google Search Central 部落格、arXiv 的 GEO／AEO 論文、Marketing Science 期刊目次，以及 AKSEO Labs、Ahrefs、Semrush、WebFX 部落格（廠商來源只當線索），交給模型篩出「值得回去讀原文」的項目 |
 
 ②的反向檢查在 2026-08 首跑時抓到三支清單外的爬蟲（`OAI-AdsBot`、
 `Google-CloudVertexBot`、`meta-externalads`）。三支都經查證後**刻意不納入規則**——
