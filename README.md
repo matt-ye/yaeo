@@ -73,7 +73,7 @@ GEO／AEO 之下，已經由 `L3-GEO-*` 與 `SITE-*` 涵蓋。
 
 | 路徑 | 是什麼 |
 |---|---|
-| `skills/seo-aeo-audit/` | Claude Code skill：四層檢核 ＋ **59 條規則**（L1 13／L2 29／L3 4／SITE 13） |
+| `skills/seo-aeo-audit/` | Claude Code skill：四層檢核 ＋ **66 條規則**（L1 13／L2 32／L3 4／SITE 17） |
 | `skills/seo-aeo-audit/scripts/seo-check.mjs` | 零相依的靜態檢核器（Node，不需 npm install） |
 | `skills/seo-aeo-audit/scripts/psi-check.mjs` | PageSpeed Insights 包裝（需自己的 API key） |
 | `skills/seo-aeo-audit/test/` | 回歸測試。只有**判準出過問題**的規則才有，理由見〈哪些規則值得寫測試〉 |
@@ -296,12 +296,12 @@ L4 交給人判讀。
 | [Ahrefs llms.txt 研究](https://ahrefs.com/blog/llmstxt-study/)（137,210 網域） | llms.txt 97% 零抓取；編碼代理是唯一明顯消費端 |
 | Google Search Central 官方文件 | L1／L2 多數規則 |
 
-只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 23 筆完整紀錄，其中兩筆的
+只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 28 筆完整紀錄，其中兩筆的
 `usedBy` **刻意留空**——[`geo-sfe-2026`](https://arxiv.org/abs/2603.29979) 與
 [`e-geo-2026`](https://arxiv.org/abs/2511.20867) 記錄的是證據衝突，不是任何規則的依據。
 
 查證過但**沒通過門檻**的主題另存在 [`watch/investigated.json`](watch/investigated.json)
-（目前 9 筆）。那份檔案的用途是不要重複搜：沒通過的東西如果不寫下來，
+（目前 10 筆）。那份檔案的用途是不要重複搜：沒通過的東西如果不寫下來，
 下一個人會把同一輪搜尋再跑一次，而且看不到上次否決的理由。
 
 `watch/sources.json` 是機器可讀的完整清單，由 GitHub Actions 每月檢查是否失效。

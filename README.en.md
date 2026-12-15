@@ -82,7 +82,7 @@ So the rules are organised by "can it be seen, can it be understood, will it be 
 
 | Path | What it is |
 |---|---|
-| `skills/seo-aeo-audit/` | Claude Code skill: four layers of checks, **59 rules** (L1 13 / L2 29 / L3 4 / SITE 13) |
+| `skills/seo-aeo-audit/` | Claude Code skill: four layers of checks, **66 rules** (L1 13 / L2 32 / L3 4 / SITE 17) |
 | `skills/seo-aeo-audit/scripts/seo-check.mjs` | Zero-dependency static checker (Node, no `npm install`) |
 | `skills/seo-aeo-audit/scripts/psi-check.mjs` | PageSpeed Insights wrapper (bring your own API key) |
 | `skills/seo-aeo-audit/test/` | Regression tests — only for rules whose **criteria have gone wrong before**; see "Which rules deserve a test" |
@@ -335,10 +335,10 @@ number; L4 is left to a human.
 | [Ahrefs llms.txt study](https://ahrefs.com/blog/llmstxt-study/) (137,210 domains) | 97% of llms.txt files never fetched; coding agents the one visible consumer |
 | Google Search Central documentation | Most of L1 / L2 |
 
-Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 23,
+Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 28,
 two of which have a deliberately empty `usedBy` — they record evidence conflicts, not
 grounds for any rule. Topics that were investigated and **failed** the bar live in
-[`watch/investigated.json`](watch/investigated.json) (9 so far), so nobody reruns the same
+[`watch/investigated.json`](watch/investigated.json) (10 so far), so nobody reruns the same
 searches without seeing why they were rejected last time.
 
 `watch/sources.json` is the machine-readable full list, checked monthly by GitHub Actions.
