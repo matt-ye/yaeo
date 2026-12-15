@@ -171,7 +171,9 @@ async function fetchWpPages(f, get, seen) {
       all.truncated = '站方不支援翻頁，只拿得到最新一頁，兩次巡檢之間的文章可能有漏';
       return all;
     }
-    all.push(...page);
+    /* 翻頁期間有新文章發表時，後面的頁會整體位移，同一篇會出現兩次——依 id 去重 */
+    const have = new Set(all.map((e) => e.id));
+    all.push(...page.filter((e) => !have.has(e.id)));
     if (page.some((e) => seen.has(e.id))) return all;   // 1
     prev = key;
   }
