@@ -187,7 +187,9 @@ function parseSitemap(xml, include) {
 /* Search Status Dashboard 的 incidents.json：每筆是一次更新事件（核心、spam、Discover…）。
    id 用事件 id，所以同一次更新的後續狀態（開始→結束）不會被當成新項目重報。 */
 function parseStatusJson(text) {
-  return JSON.parse(text).map((x) => ({
+  const data = JSON.parse(text);
+  const list = Array.isArray(data) ? data : (data?.incidents ?? []);   // 根改成物件時不要丟 TypeError
+  return list.map((x) => ({
     id: String(x.id ?? x.uri ?? ''),
     title: String(x.external_desc ?? '').trim(),
     summary: `${x.service_name ?? ''}｜${String(x.begin ?? '').slice(0, 10)} 開始${x.end ? `，${String(x.end).slice(0, 10)} 結束` : '，進行中'}`,
@@ -235,7 +237,17 @@ async function fetchWpPages(f, get, seen) {
 
 /* 抓一個 feed 的全部項目。有 `page` 設定就往回分頁，直到某頁不滿一頁
    （＝到底了）或撞到 maxPages。沒有 `page` 的照原樣抓一次。 */
+/* titleFilter 在翻頁**之後**才套用：先過濾的話，一頁被濾成空會被 fetchWpPages
+   當成「到底了」，兩頁都濾成空也會被誤判成「站方不支援翻頁」。 */
 async function fetchEntries(f, seen = new Set()) {
+  const all = await fetchUnfiltered(f, seen);
+  if (!f.titleFilter) return all;
+  const kept = all.filter((e) => f.titleFilter.test(e.title));
+  kept.truncated = all.truncated;
+  return kept;
+}
+
+async function fetchUnfiltered(f, seen) {
   const get = async (url) => {
     const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': UA } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -243,7 +255,7 @@ async function fetchEntries(f, seen = new Set()) {
     const items = f.kind === 'sitemap' ? parseSitemap(text, f.include)
       : f.kind === 'status-json' ? parseStatusJson(text)
       : parseFeed(text);
-    return f.titleFilter ? items.filter((e) => f.titleFilter.test(e.title)) : items;
+    return items;
   };
 
   if (f.wpPage) return fetchWpPages(f, get, seen);

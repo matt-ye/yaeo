@@ -115,6 +115,12 @@ const metaContent = (html, key, prop = 'name') => {
   const m = html.match(re);
   return m ? attr(m[0], 'content') : null;
 };
+/* 同名 meta 可以有好幾個——Bing 的官方範例就是 training 與 grounding 各寫一個
+   <meta name="Bingbot">。metaContent 只取第一個，會漏掉第二個（審查實測抓到）。 */
+const metaContents = (html, key, prop = 'name') => {
+  const re = new RegExp(`<meta[^>]*${prop}\\s*=\\s*["']${key}["'][^>]*>`, 'gi');
+  return [...html.matchAll(re)].map((m) => attr(m[0], 'content')).filter(Boolean);
+};
 
 /**
  * 結構檢核前必須剝掉 <script>/<style>——否則 JS 樣板字串（`<div class="${x}-title">`）
@@ -268,7 +274,7 @@ function auditPage(rawHtml, page) {
 
      ⚠ 明示 allow 的寫法原文沒有範例（只說「可以明示」），所以 allow 不報錯，也不當成退出。
      ⚠ 同樣的偏好也能放在 X-Robots-Tag 標頭——那只在線上回應裡，這支離線腳本看不到。 */
-  const bingMeta = metaContent(html, 'bingbot');
+  const bingMeta = metaContents(html, 'bingbot').join(' ') || null;
   const aiPrefs = [...String(bingMeta ?? '').matchAll(/\bai-(training|grounding)\s*:\s*([\w-]*)/gi)]
     .map((m) => ({ use: m[1].toLowerCase(), val: m[2].toLowerCase() }));
   const AI_PREF_VALUES = { training: ['allow', 'disallow'], grounding: ['allow', 'disallow', 'disallowextended'] };
@@ -1285,7 +1291,7 @@ function auditSite(pages, root) {
        ⚠ grounding 沒有 robots.txt 版本（Bing 原文：no site-wide robots.txt grounding
          preference），只能逐頁寫 meta 或 X-Robots-Tag。 */
     const usageAgents = [...new Set(groups.flatMap((g) => g.agents))]
-      .filter((a) => /usage|^_+ai[-_]/.test(a));
+      .filter((a) => /^_+(?:usage|ai)[-_]/.test(a));
     const badUsage = usageAgents.filter((a) => a !== '__usage_ai-training');
     if (badUsage.length) {
       const grounding = badUsage.some((a) => /grounding/.test(a));
@@ -1349,7 +1355,7 @@ function auditSite(pages, root) {
   const legacy = pages.filter((p) => p.meta.legacyNoarchive && !p.meta.bingAiPref);
   if (legacy.length) {
     add('info', 'SITE-NOARCHIVE-AI-TRANSITION',
-      `${legacy.length} 頁用了 noarchive／nocache，但沒有新的 AI 使用偏好（例：${legacy.slice(0, 3).map((p) => p.page).join('、')}）——Bing 從 2027-03-01 起不再把這兩個值當成「不准拿去訓練／生成 AI 回答」。若當初是為了擋 AI：訓練改用 robots.txt 的 \`__usage_ai-training\`${usageTraining ? '（本站已設）' : ''}或 meta Bingbot \`ai-training:disallow\`；grounding 改用 meta Bingbot \`ai-grounding:disallow\`，並在 Bing Webmaster Tools 登記過渡偏好。若只是不想留庫存頁，可忽略`);
+      `${legacy.length} 頁用了 noarchive／nocache，但沒有新的 AI 使用偏好（例：${legacy.slice(0, 3).map((p) => p.page).join('、')}）——Bing 從 2027-03-01 起不再把這兩個值當成「不准拿去訓練／生成 AI 回答」。若當初是為了擋 AI：訓練改用 robots.txt 的 \`__usage_ai-training\`${usageTraining ? '（本站已設）' : ''}或 meta Bingbot \`ai-training:disallow\`；grounding 改用 meta Bingbot \`ai-grounding:disallow\`，並在 Bing Webmaster Tools 登記過渡偏好。若只是不想留庫存頁，可忽略（只檢查 robots 與 Bingbot meta；X-Robots-Tag 標頭在離線檢核看不到）`);
   }
   return f;
 }

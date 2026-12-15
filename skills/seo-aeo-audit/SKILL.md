@@ -499,7 +499,7 @@ people-first content〉的自評問題逐頁過一遍。下表的英文是官方
 |---|---|---|
 | **跨廠商** | robots.txt `User-Agent: __usage_ai-training`（IETF 草案語法）。Bing 2027-02-01 起遵守，Google 預計 2027 年初支援 | 沒有 robots.txt 版本 |
 | **Bing** | 同上，或逐頁 `<meta name="Bingbot" content="ai-training:disallow">` | 只能逐頁：`ai-grounding:disallow`（全退）／`disallowextended`（只給微軟自家產品用） |
-| **Google** | robots.txt `Google-Extended` | Search Console 的「Search generative AI」設定（全站）；逐頁用 `nosnippet`／`max-snippet` |
+| **Google** | robots.txt `Google-Extended`（同時限制 Gemini app 等**非搜尋**產品的 grounding，不影響搜尋收錄） | Search Console 的「Search generative AI」設定（全站）；逐頁用 `nosnippet`／`max-snippet` |
 
 三件事值得知道：
 

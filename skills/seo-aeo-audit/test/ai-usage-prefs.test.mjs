@@ -94,6 +94,12 @@ fs = run({ 'index.html': html({ head: bing('ai-grounding:disallowextended') }) }
 check(/第三方/.test(msgOf(fs, 'L3-AI-GROUNDING-OPTOUT')),
   'disallowextended → 訊息講清楚是「只退第三方 grounding」，不是全退');
 
+/* 官方範例的寫法：training 與 grounding 各一個 <meta name="Bingbot">。第一版只讀第一個 */
+fs = run({ 'index.html': html({ head: bing('ai-training:disallow') + bing('ai-grounding:disallow') }) });
+check(has(fs, 'L3-AI-GROUNDING-OPTOUT'), '兩個 Bingbot meta（training＋grounding）→ 第二個的 grounding 也要讀到');
+fs = run({ 'index.html': html({ head: bing('ai-training:disallow') + bing('ai-grounding:disalow') }) });
+check(has(fs, 'L1-BING-AI-PREF-INVALID'), '第二個 Bingbot meta 拼錯（disalow）→ 照樣報 INVALID');
+
 fs = run({ 'index.html': html({ head: bing('ai-grounding:allow') }) });
 check(!has(fs, 'L3-AI-GROUNDING-OPTOUT') && !has(fs, 'L1-BING-AI-PREF-INVALID'),
   '⟲ 明示 ai-grounding:allow → 都不報（原文說可以明示允許）');
