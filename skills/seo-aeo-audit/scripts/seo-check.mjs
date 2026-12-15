@@ -260,6 +260,34 @@ function auditPage(rawHtml, page) {
     add('info', 'L3-AI-SNIPPET-PARTIAL', `有 ${dataNosnippet} 處 data-nosnippet——這些區塊不會被摘錄，確認沒有蓋到想被引用的正文`, dataNosnippet);
   }
 
+  /* Bing 的 AI 使用偏好（Bing Search Blog 2026-10-30，2027-02-01 起生效）：
+       <meta name="Bingbot" content="ai-training:disallow">
+       <meta name="Bingbot" content="ai-grounding:disallow">     （或 disallowextended）
+     training 只有 allow／disallow；grounding 多一個 disallowextended
+     ——只給微軟自家的 Copilot／Bing AI 用，不給 Web IQ 等第三方 grounding 服務。
+
+     ⚠ 明示 allow 的寫法原文沒有範例（只說「可以明示」），所以 allow 不報錯，也不當成退出。
+     ⚠ 同樣的偏好也能放在 X-Robots-Tag 標頭——那只在線上回應裡，這支離線腳本看不到。 */
+  const bingMeta = metaContent(html, 'bingbot');
+  const aiPrefs = [...String(bingMeta ?? '').matchAll(/\bai-(training|grounding)\s*:\s*([\w-]*)/gi)]
+    .map((m) => ({ use: m[1].toLowerCase(), val: m[2].toLowerCase() }));
+  const AI_PREF_VALUES = { training: ['allow', 'disallow'], grounding: ['allow', 'disallow', 'disallowextended'] };
+  const badPrefs = aiPrefs.filter((p) => !AI_PREF_VALUES[p.use].includes(p.val));
+  if (badPrefs.length) {
+    add('warn', 'L1-BING-AI-PREF-INVALID',
+      `meta Bingbot 的 AI 使用偏好不在官方清單：${badPrefs.map((p) => `ai-${p.use}:${p.val || '（空值）'}`).join('、')}——training 只接受 allow／disallow，grounding 另有 disallowextended。寫錯的值不會被當成你想要的設定，而且不會有任何錯誤訊息`);
+  }
+  /* 退出 grounding 是合法選擇（付費內容、授權考量），所以只報 info。
+     要報是因為這份檢核器的目的是「能不能被 AI 引用」，而這一行正好是關掉它的開關；
+     noindex 頁不報，理由同 L3-AI-SNIPPET-BLOCKED。 */
+  const groundingOut = aiPrefs.find((p) => p.use === 'grounding' && (p.val === 'disallow' || p.val === 'disallowextended'));
+  if (groundingOut && !isNoindex) {
+    add('info', 'L3-AI-GROUNDING-OPTOUT',
+      `meta Bingbot 設了 ai-grounding:${groundingOut.val}——${groundingOut.val === 'disallow'
+        ? '本頁不會被拿來生成 Bing／Copilot 的 AI 回答'
+        : '本頁只給微軟自家的 AI 體驗用，第三方 grounding 服務（Web IQ、Foundry 的 grounding API）拿不到'}。Bing 原文說這會「significantly reduce your content's visibility in AI-generated experiences」，一般 Bing 搜尋不受影響。若是刻意的，可忽略`);
+  }
+
   // ---- L2 內容結構 ----
   const headings = [...dom.matchAll(/<(h[1-6])\b([^>]*)>([\s\S]*?)<\/\1>/gi)]
     .map((m) => ({ tag: m[1].toLowerCase(), level: +m[1][1], inner: m[3], text: stripTags(m[3]) }));
@@ -946,6 +974,9 @@ function auditPage(rawHtml, page) {
       title, titleCore, desc, lang, types: [...types],
       hasContactLink: /<a\b[^>]*\bhref\s*=\s*["'](?:mailto|tel):/i.test(dom),
       noindex: Boolean(robotsMeta && /noindex/i.test(robotsMeta)),
+      /* 給 SITE-NOARCHIVE-AI-TRANSITION：舊的 noarchive／nocache，以及有沒有新的 AI 使用偏好 */
+      legacyNoarchive: /\bno(?:archive|cache)\b/i.test(`${robotsMeta ?? ''} ${bingMeta ?? ''}`),
+      bingAiPref: aiPrefs.length > 0,
       internalHrefs: [...uniqueInternal],
       bylineNoLink,
     },
@@ -1239,14 +1270,36 @@ function auditSite(pages, root) {
 
   // robots.txt 的 AI 爬蟲分流（訓練蟲 vs 檢索蟲是兩件事）
   const robotsPath = join(root, 'robots.txt');
+  let usageTraining = false;
   if (existsSync(robotsPath)) {
     const robots = readFileSync(robotsPath, 'utf8');
     const groups = parseRobots(robots);
 
+    /* 共用的 AI 訓練偏好（IETF AI Preferences 工作組的 Internet-Draft 語法）：
+         User-Agent: __usage_ai-training
+         Disallow: /
+       它不是爬蟲名稱，是「用途」。Bing 2027-02-01 起遵守；Google 文件寫
+       「intends to support … in early 2027」；OpenAI 也宣布支援。
+       ⚠ 寫錯一個字元整段就無效，而 robots.txt 對不認得的 user-agent 不會報錯——
+         這種錯誤只有被檢查才會被發現。實測：研究代理轉述時就把它寫成兩個底線。
+       ⚠ grounding 沒有 robots.txt 版本（Bing 原文：no site-wide robots.txt grounding
+         preference），只能逐頁寫 meta 或 X-Robots-Tag。 */
+    const usageAgents = [...new Set(groups.flatMap((g) => g.agents))]
+      .filter((a) => /usage|^_+ai[-_]/.test(a));
+    const badUsage = usageAgents.filter((a) => a !== '__usage_ai-training');
+    if (badUsage.length) {
+      const grounding = badUsage.some((a) => /grounding/.test(a));
+      add('warn', 'SITE-ROBOTS-USAGE-INVALID',
+        `robots.txt 有不認得的用途偏好：${badUsage.map((a) => `\`${a}\``).join('、')}——${grounding
+          ? 'grounding 沒有 robots.txt 版本，只能逐頁用 meta Bingbot（ai-grounding:disallow）或 X-Robots-Tag 設定；'
+          : ''}唯一有效的寫法是 \`User-Agent: __usage_ai-training\`（usage 前兩個底線、後一個）。寫錯的群組會被當成一支不存在的爬蟲，等於沒設`);
+    }
+    usageTraining = usageAgents.includes('__usage_ai-training');
+
     /* 分類依各公司官方文件（查證 2026-08-12）。
        ⚠ Google-Extended 常被誤歸為檢索蟲——它其實是「訓練／grounding」控制，
          Google 官方明講它不影響搜尋收錄與排名，也不是 AI Overviews 的開關。 */
-    const RETRIEVAL = ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'Applebot', 'meta-webindexer', 'Amzn-SearchBot'];
+    const RETRIEVAL = ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'Applebot', 'meta-webindexer', 'Amzn-SearchBot', 'DuckAssistBot'];
     const TRAINING = ['GPTBot', 'ClaudeBot', 'CCBot', 'Google-Extended', 'Applebot-Extended', 'meta-externalagent', 'Amazonbot', 'Bytespider'];
     /* 使用者貼網址請 AI 讀取時觸發。OpenAI 與 Perplexity 官方都說這類「通常忽略
        robots.txt」，但 Anthropic 沒有這句——Claude-User 擋了是真的會被擋住。 */
@@ -1270,7 +1323,8 @@ function auditSite(pages, root) {
       add('error', 'SITE-CLAUDE-USER-BLOCKED', 'robots.txt 擋掉 Claude-User——Anthropic 是唯一會遵守此規則的，擋了會讓使用者貼本站網址請 Claude 讀取時真的失敗');
     }
 
-    const mentioned = [...RETRIEVAL, ...TRAINING].some((b) => named(b));
+    /* 共用訓練偏好也算表態——只寫了 __usage_ai-training 的站，說它「未表態」是錯的 */
+    const mentioned = [...RETRIEVAL, ...TRAINING].some((b) => named(b)) || usageTraining;
     /* 只有在「沒點名、也沒被 * 擋到」時才提示表態——
        若已經被 * 擋掉，上面的 RETRIEVAL-BLOCKED 才是該看的訊息，
        兩條同時出現會自相矛盾（一條說沒表態、一條說擋掉了）。 */
@@ -1278,8 +1332,24 @@ function auditSite(pages, root) {
       add('info', 'SITE-AI-CRAWLER-UNSPECIFIED', 'robots.txt 未對任何 AI 爬蟲表態——「不進訓練」與「能被引用」可以分開設定');
     } else if (mentioned) {
       const blockedTraining = TRAINING.filter((b) => isBlocked(groups, b));
-      add('info', 'SITE-AI-POLICY', `AI 爬蟲政策：擋訓練 ${blockedTraining.length}／${TRAINING.length}，開放檢索 ${RETRIEVAL.length - blockedRetrieval.length}／${RETRIEVAL.length}`);
+      const usage = usageTraining
+        ? `；共用訓練偏好 __usage_ai-training：${isBlocked(groups, '__usage_ai-training') ? '全站 Disallow' : '有設定（非全站 Disallow）'}`
+        : '';
+      add('info', 'SITE-AI-POLICY', `AI 爬蟲政策：擋訓練 ${blockedTraining.length}／${TRAINING.length}，開放檢索 ${RETRIEVAL.length - blockedRetrieval.length}／${RETRIEVAL.length}${usage}`);
     }
+  }
+
+  /* noarchive／nocache 的意義改變（Bing Search Blog 2026-10-30）。
+     微軟 2023 起把這兩個值當成「不准拿去訓練／grounding」；新偏好上路後：
+       2027-02-01 開始遵守新偏好；2027-03-01 起不再把舊值讀成 AI 偏好；
+       grounding 的過渡偏好要在 Bing Webmaster Tools 登記，最晚 2027-09-30 失效。
+     報 info 不報 warn：這兩個值也可能只是「不要庫存頁」，那種用途不受影響——
+     檢核器分不出當初的意圖，只能把變化講清楚。
+     ⏳ 2027-09-30 過渡期結束後，這條可以拿掉。 */
+  const legacy = pages.filter((p) => p.meta.legacyNoarchive && !p.meta.bingAiPref);
+  if (legacy.length) {
+    add('info', 'SITE-NOARCHIVE-AI-TRANSITION',
+      `${legacy.length} 頁用了 noarchive／nocache，但沒有新的 AI 使用偏好（例：${legacy.slice(0, 3).map((p) => p.page).join('、')}）——Bing 從 2027-03-01 起不再把這兩個值當成「不准拿去訓練／生成 AI 回答」。若當初是為了擋 AI：訓練改用 robots.txt 的 \`__usage_ai-training\`${usageTraining ? '（本站已設）' : ''}或 meta Bingbot \`ai-training:disallow\`；grounding 改用 meta Bingbot \`ai-grounding:disallow\`，並在 Bing Webmaster Tools 登記過渡偏好。若只是不想留庫存頁，可忽略`);
   }
   return f;
 }

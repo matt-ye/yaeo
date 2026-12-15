@@ -491,6 +491,27 @@ people-first content〉的自評問題逐頁過一遍。下表的英文是官方
 
 查證細節與每份報告的限制見 `watch/investigated.json` 的 `ai-referral-conversion-2026-12`。
 
+## AI 使用偏好：訓練與回答分開設定（2027 起）
+
+「不准拿去訓練」和「不准拿來回答問題」是兩件事，各家都在把它們拆開：
+
+| | 訓練（training） | 回答時引用（grounding） |
+|---|---|---|
+| **跨廠商** | robots.txt `User-Agent: __usage_ai-training`（IETF 草案語法）。Bing 2027-02-01 起遵守，Google 預計 2027 年初支援 | 沒有 robots.txt 版本 |
+| **Bing** | 同上，或逐頁 `<meta name="Bingbot" content="ai-training:disallow">` | 只能逐頁：`ai-grounding:disallow`（全退）／`disallowextended`（只給微軟自家產品用） |
+| **Google** | robots.txt `Google-Extended` | Search Console 的「Search generative AI」設定（全站）；逐頁用 `nosnippet`／`max-snippet` |
+
+三件事值得知道：
+
+1. **預設都是允許。** 什麼都不寫＝可以訓練、可以引用。
+2. **擋 grounding 會讓你從 AI 回答裡消失**，一般搜尋不受影響。這份檢核器的目的是被 AI 引用，
+   所以遇到這種設定會報 `L3-AI-GROUNDING-OPTOUT`（info），提醒你這是不是刻意的。
+3. **用 `noarchive`／`nocache` 擋 Bing AI 的站要在 2027-03-01 前改寫**，grounding 還要到
+   Bing Webmaster Tools 登記過渡偏好（`SITE-NOARCHIVE-AI-TRANSITION`）。
+
+靜態檢核看得到的只有 robots.txt 與 meta。**Search Console 的設定、X-Robots-Tag 標頭都看不到**，
+報告沒提不代表沒設。
+
 ## 別被 SEO 工具的「missing」嚇到
 
 瀏覽器 SEO 擴充（SEO Meta in 1 Click、Ahrefs Toolbar 等）會列出一長串 missing。
@@ -723,9 +744,10 @@ node skills/seo-aeo-audit/test/geo-quote-detection.test.mjs
 node skills/seo-aeo-audit/test/agent-check-rules.test.mjs
 node skills/seo-aeo-audit/test/fake-heading.test.mjs
 node skills/seo-aeo-audit/test/trust-signals.test.mjs
+node skills/seo-aeo-audit/test/ai-usage-prefs.test.mjs
 ```
 
-零相依，直接跑。66 條規則裡只有這幾條有測試——**不是因為別條不重要，
+零相依，直接跑。70 條規則裡只有這幾條有測試——**不是因為別條不重要，
 是因為只有這幾條的「判準」出過問題**：
 
 | 測試 | 出過什麼事 |
@@ -738,6 +760,7 @@ node skills/seo-aeo-audit/test/trust-signals.test.mjs
 | `L3-GEO-SIGNALS-*` 的引言判準 | 只認中文引號與 blockquote，拉丁引號 `"…"` 完全不算。**同一門課的週次頁中文版引言 18–27 處、英文版 0 處**，26 頁英文課程頁裡 24 頁被誤報。判準綁在書寫系統上，同一份內容會因語言得到不同結論 |
 | 〈連線層〉規則表 | 新增一支會報代碼的腳本，就得同時新增守著它的測試——這個 repo 的文件數字**漂過三次**。順便釘住「`seo-check.mjs` 維持零 `fetch`」，那是兩支分家的理由本身 |
 | `noindex` 降級判準 | 同一原則**套得不均勻**（同一個 meta 欄位上 `L1-DESC-SHORT` 降 info、`L1-DESC-MISSING` 卻報 error）。而降級的邊界——**OG 不降**——是個很順口就會被人一起降掉的判斷，靠反向斷言釘住 |
+| AI 使用偏好（`__usage_ai-training` 等） | 寫錯一個字元整段無效，而 robots.txt 對不認得的 user-agent **不會報錯**。研究代理轉述 Bing 公告時就寫成兩個底線——人和模型都會錯，所以要有斷言守著正確拼法與「allow 不算退出」 |
 | `L2-FAKE-HEADING` | 只看 class 名稱，把**包住真正 `<h3>` 的容器**（`<div class="section-title"><h3>…</h3></div>`）也報成 error。實測是一個網站上線前審核裡**唯一剩下的 error**——誤判正好落在「error 歸零」這個驗收標準上。反向斷言守著真正冒充標題的 `<p>`／`<div>` 仍要報 |
 
 > ⚠ **`rule-index.test.mjs` 守的是文件，不是程式行為**，而文件會用你想不到的
@@ -791,7 +814,7 @@ node skills/seo-aeo-audit/test/trust-signals.test.mjs
 
 ## 完整規則索引
 
-**66 條規則**：L1 13／L2 32／L3 4／SITE 17。
+**70 條規則**：L1 14／L2 32／L3 5／SITE 19。
 上面〈逐項怎麼修〉是策展過的常見項，這裡是全部。
 
 > 這份索引由 `test/rule-index.test.mjs` 守著：新增規則卻沒補進來，測試會失敗並
@@ -802,7 +825,7 @@ node skills/seo-aeo-audit/test/trust-signals.test.mjs
 > 級別的意思：`error` = 幾乎必然有害且判準明確；`warn` = 該看但可能有正當理由；
 > `info` = 訊號弱或數量大，**不必清零**。調整級別前先讀〈調整門檻時的原則〉。
 
-### L1 技術基礎（13）
+### L1 技術基礎（14）
 
 | 代碼 | 級別 | 是什麼 |
 |---|---|---|
@@ -817,6 +840,7 @@ node skills/seo-aeo-audit/test/trust-signals.test.mjs
 | `L1-LANG-MISSING` | warn | `<html>` 沒有 `lang` 屬性 |
 | `L1-LANG-CONTENT-MISMATCH` | warn／info | 宣告的語言與正文實際語言不符。**只計算沒有用 `lang` 標記的外語**——已標記代表作者知道也標對了，那不是缺陷。warn＝未標記的外語明顯多於本文語言；info＝介面元件（`<option>`／`<button>` 等）沒跟著換語言 |
 | `L1-NOINDEX` | info | 此頁標了 `noindex`——確認是刻意的 |
+| `L1-BING-AI-PREF-INVALID` | warn | `<meta name="Bingbot">` 的 AI 使用偏好值不在官方清單（training：allow／disallow；grounding 另有 disallowextended）。寫錯的值等於沒設 |
 | `L1-TWITTER-CARD-MISSING` | info | 缺 `twitter:card` |
 | `L1-TWITTER-SITE-MISSING` | info | 有 `twitter:creator` 但缺 `twitter:site`（作者帳號 vs 網站帳號，用途不同） |
 
@@ -857,16 +881,17 @@ node skills/seo-aeo-audit/test/trust-signals.test.mjs
 | `L2-I18N-DICT-KEY-MISMATCH` | warn／info | warn＝`data-i18n` 用了字典沒有的鍵（切語言時那個位置會是空的）；info＝各語言字典的鍵集合不一致 |
 | `L2-I18N-DICT-UNCHECKED` | info | 有 `data-i18n` 但找不到可解析的字典（只認得 `zh:{…}, en:{…}` 這類物件字面值）。**明說未檢查，不是通過**——多數站用 i18next 或別的格式 |
 
-### L3 AI 可見度（4）
+### L3 AI 可見度（5）
 
 | 代碼 | 級別 | 是什麼 |
 |---|---|---|
 | `L3-AI-SNIPPET-BLOCKED` | warn | 頁面設定使 AI 快照不可用 |
 | `L3-AI-SNIPPET-PARTIAL` | info | 快照資格受限 |
+| `L3-AI-GROUNDING-OPTOUT` | info | meta Bingbot 設了 `ai-grounding:disallow`／`disallowextended`——本頁退出（或部分退出）Bing／Copilot 的 AI 回答。合法選擇，所以只報 info |
 | `L3-GEO-SIGNALS-NONE` | info | Article 完全沒有可引用訊號（統計、引述、出處） |
 | `L3-GEO-SIGNALS-THIN` | info | 可引用訊號偏少。**刻意不給目標數字**——論文沒有提供閾值 |
 
-### SITE 站層級（17）
+### SITE 站層級（19）
 
 | 代碼 | 級別 | 是什麼 |
 |---|---|---|
@@ -886,6 +911,8 @@ node skills/seo-aeo-audit/test/trust-signals.test.mjs
 | `SITE-AI-POLICY` | info | robots.txt 對 AI 爬蟲的分流現況（擋訓練／開放檢索各幾支） |
 | `SITE-AI-CRAWLER-UNSPECIFIED` | info | 有 AI 爬蟲未被明確允許或拒絕 |
 | `SITE-AI-RETRIEVAL-BLOCKED` | error | 擋掉了**檢索型**爬蟲——那會讓 AI 回答時無法引用本站 |
+| `SITE-ROBOTS-USAGE-INVALID` | warn | robots.txt 的用途偏好寫錯（唯一有效的是 `__usage_ai-training`），或寫了不存在的 robots.txt grounding 偏好。寫錯的群組等於沒設，而且不會有錯誤訊息 |
+| `SITE-NOARCHIVE-AI-TRANSITION` | info | 頁面用 `noarchive`／`nocache` 卻沒有新的 AI 使用偏好——Bing 2027-03-01 起不再把舊值當成 AI 偏好。⏳ 過渡期到 2027-09-30 |
 | `SITE-CLAUDE-USER-BLOCKED` | error | robots.txt 擋掉 `Claude-User`。⚠ Anthropic 是唯一會遵守這條的，擋了會讓使用者貼本站網址請 Claude 讀取時**真的失敗** |
 
 ## 出處
@@ -915,7 +942,10 @@ node skills/seo-aeo-audit/test/trust-signals.test.mjs
 | [Google：Creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) | L4 helpful content 自評清單、`L2-BYLINE-*`、`SITE-ABOUT-MISSING` |
 | [Google 結構化資料一般準則](https://developers.google.com/search/docs/appearance/structured-data/sd-policies) | `L2-JSONLD-NOT-VISIBLE` |
 | [Google：Consolidate duplicate URLs](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) | `SITE-TITLE-NEAR-DUP` 的「不是懲罰」措辭 |
-| [Google：AI features and your website](https://developers.google.com/search/docs/appearance/ai-features) | L4 清單與 AI 引用的關係（生成式功能沿用核心排名與品質系統） |
+| [Google：AI features and your website](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)（原 `appearance/ai-features`，2026-12 起 301 併入上一列那份指南） | L4 清單與 AI 引用的關係（生成式功能沿用核心排名與品質系統） |
+| [Google：Control how your content is used for generative AI](https://developers.google.com/search/docs/fundamentals/gen-ai-controls) | 〈AI 使用偏好〉：Google 的訓練／grounding 控制總表；`__usage_ai-training` 預計 2027 年初支援 |
+| [Bing：clearer preferences for training and grounding（2026-10-30）](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/) | `L1-BING-AI-PREF-INVALID`、`L3-AI-GROUNDING-OPTOUT`、`SITE-ROBOTS-USAGE-INVALID`、`SITE-NOARCHIVE-AI-TRANSITION` |
+| [DuckDuckGo：DuckAssistBot](https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot) | `SITE-AI-*` 檢索型清單（只用於 AI 回答、不用於訓練；擋掉 72 小時後生效、不影響自然排名） |
 | [Google：Moving to a CDN（2026-11-11）](https://developers.google.com/search/blog/2026/11/crawling-cdn) | `AGENT-BOT-CHALLENGE` |
 | [Ahrefs llms.txt 研究](https://ahrefs.com/blog/llmstxt-study/)（137,210 網域） | llms.txt 97% 零抓取；編碼代理是唯一明顯消費端 |
 | [SE Ranking](https://seranking.com/blog/llms-txt/)（約 30 萬網域）／[OtterlyAI](https://otterly.ai/blog/the-llms-txt-experiment/)（90 天日誌） | 同上，方法不同、結論同向 |
