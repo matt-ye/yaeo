@@ -82,6 +82,50 @@ const FEEDS = [
     kind: 'sitemap',
     include: /^https:\/\/akseolabs\.com\/blog\/(?!category\/)[^/]+\/?$/,
   },
+  {
+    id: 'informs-mksc',
+    name: 'Marketing Science 期刊目次（INFORMS，同儕審查）',
+    url: 'https://pubsonline.informs.org/action/showFeed?type=etoc&feed=rss&jc=mksc',
+    why: 'AI 導流的商業效果（轉換、與其他管道比較）目前唯一的同儕審查跨站研究刊在這裡（Kaiser & Schulze 2026，973 個電商站）。後續研究若推翻「AI 導流轉換率高於付費社群、低於自然搜尋」會先出現在這類期刊。',
+  },
+  /*
+   * 以下三個是 SEO 工具廠商的部落格，⚠ 只當線索。收進來的理由是：
+   * 跨站 GA4 轉換數據目前幾乎都由廠商發表（見 investigated.json 的
+   * ai-referral-conversion-2026-12），不訂就會錯過新數據，訂了也只能指路。
+   *
+   * WordPress 的 feed 一頁只有 10–20 篇，而這些站每週發好幾篇——每月跑一次
+   * 只抓第一頁，就是 arxiv-geo 那次的靜默失效（視窗比產出慢）。所以用
+   * wpPage 往回翻頁，翻到已看過的項目為止。
+   *
+   * 刻意沒收的兩個：
+   *  · Search Engine Land：一天十幾篇，翻頁（?paged=2）回 403，一個月的量
+   *    塞不進一次判讀，也翻不到底——訂了等於每月隨機抽看一天，比不訂更像有在看。
+   *  · Orbit Media：feed 被 Cloudflare 挑戰頁擋（2026-12-15 實測 403）。
+   * 兩者的單篇研究都記在 investigated.json，有新研究要靠人工或其他來源轉述發現。
+   */
+  {
+    id: 'ahrefs-blog',
+    name: 'Ahrefs 部落格（廠商來源，只當線索）',
+    url: 'https://ahrefs.com/blog/feed/',
+    why: '常發表大樣本的 AI 搜尋流量與 llms.txt 量測（本 repo 已有兩筆出處來自這裡）。',
+    wpPage: { maxPages: 6 },
+  },
+  {
+    id: 'semrush-blog',
+    name: 'Semrush 部落格（廠商來源，只當線索）',
+    url: 'https://www.semrush.com/blog/feed/',
+    why: 'AI 搜尋可見度與引用來源的跨產業研究。',
+    /* 2026-12-15 實測：?paged=2 回的是同一頁——這個站不支援翻頁。
+       wpPage 會偵測到「第二頁與第一頁相同」就停，並在報告註明視窗可能不夠。 */
+    wpPage: { maxPages: 6 },
+  },
+  {
+    id: 'webfx-blog',
+    name: 'WebFX 部落格（廠商來源，只當線索）',
+    url: 'https://www.webfx.com/blog/feed/',
+    why: '發表過目前樣本最大的生成式 AI 導流 GA4 彙整（23 億工作階段）。',
+    wpPage: { maxPages: 8 },
+  },
 ];
 
 /* sitemap 型來源：從 <url> 區塊取 <loc> 與 <lastmod>。
@@ -100,9 +144,46 @@ function parseSitemap(xml, include) {
   }).filter((e) => e.id && (!include || include.test(e.id)));
 }
 
+/* WordPress feed 翻頁（?paged=N）。停止條件依序：
+   1. 這頁出現已看過的項目——已經接回上次的位置，再往回都是舊的
+   2. 這頁跟上一頁完全相同——站方忽略 paged 參數（Semrush 就是）
+   3. 這頁 HTTP 錯誤或空的——到底了（WordPress 超出頁數回 404）
+   4. 撞到 maxPages
+   2 和 4 代表「可能還有沒抓到的」，要講出來，不然又是一個看起來像
+   「這個月沒什麼新東西」的靜默失效。首跑（seen 是空的）只抓第一頁，
+   免得一次把整個部落格的歷史文章送去判讀。 */
+async function fetchWpPages(f, get, seen) {
+  const all = await get(f.url);
+  if (!seen.size || all.some((e) => seen.has(e.id))) return all;
+  let prev = all.map((e) => e.id).join('|');
+  for (let p = 2; p <= f.wpPage.maxPages; p++) {
+    let page;
+    try {
+      page = await get(`${f.url}${f.url.includes('?') ? '&' : '?'}paged=${p}`);
+    } catch (err) {
+      /* 只有 404 算到底；403／429／5xx 是被擋或暫時失敗，往回還有東西 */
+      if (!/HTTP 404/.test(err.message)) all.truncated = `第 ${p} 頁抓取失敗（${err.message}），中間可能有漏`;
+      return all;                       // 3
+    }
+    const key = page.map((e) => e.id).join('|');
+    if (!page.length) return all;       // 3
+    if (key === prev) {                 // 2
+      all.truncated = '站方不支援翻頁，只拿得到最新一頁，兩次巡檢之間的文章可能有漏';
+      return all;
+    }
+    /* 翻頁期間有新文章發表時，後面的頁會整體位移，同一篇會出現兩次——依 id 去重 */
+    const have = new Set(all.map((e) => e.id));
+    all.push(...page.filter((e) => !have.has(e.id)));
+    if (page.some((e) => seen.has(e.id))) return all;   // 1
+    prev = key;
+  }
+  all.truncated = `翻到上限 ${f.wpPage.maxPages} 頁仍未接回上次的位置，中間可能有漏`;   // 4
+  return all;
+}
+
 /* 抓一個 feed 的全部項目。有 `page` 設定就往回分頁，直到某頁不滿一頁
    （＝到底了）或撞到 maxPages。沒有 `page` 的照原樣抓一次。 */
-async function fetchEntries(f) {
+async function fetchEntries(f, seen = new Set()) {
   const get = async (url) => {
     const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': UA } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -110,6 +191,7 @@ async function fetchEntries(f) {
     return f.kind === 'sitemap' ? parseSitemap(text, f.include) : parseFeed(text);
   };
 
+  if (f.wpPage) return fetchWpPages(f, get, seen);
   if (!f.page) return get(f.url);
 
   const { size, maxPages } = f.page;
@@ -161,17 +243,18 @@ const feedNotes = [];
 
 for (const f of FEEDS) {
   try {
-    const entries = await fetchEntries(f);
+    const seen = new Set(state.seen[f.id] ?? []);
+    const entries = await fetchEntries(f, seen);
     if (!entries.length) {
       /* 抓到了卻解析不出東西，多半是對方換了格式。這要講出來，
          否則會表現成「這個月沒有新消息」——一個永遠不會被發現的靜默失效。 */
       feedNotes.push(`⚠️ ${f.name}：抓取成功但解析不到任何項目（格式可能變了）`);
       continue;
     }
-    const seen = new Set(state.seen[f.id] ?? []);
     const news = entries.filter((e) => !seen.has(e.id));
     fresh.push(...news.map((e) => ({ ...e, feed: f.name })));
-    feedNotes.push(`✅ ${f.name}：${entries.length} 項，其中 ${news.length} 項是新的`);
+    feedNotes.push(`✅ ${f.name}：${entries.length} 項，其中 ${news.length} 項是新的`
+      + (entries.truncated ? `（⚠️ ${entries.truncated}）` : ''));
     /*
      * 聯集，不是覆寫。原本寫 `= entries.map(...)`，也就是**用這次抓到的取代
      * 整份紀錄**——視窗一縮（分頁失敗、對方限流、改回小 max_results），
