@@ -283,8 +283,90 @@ async function checkBotChallenge() {
   }
 }
 
+/* ── X-Robots-Tag ───────────────────────────────────────────────────────────
+ * 同一套指令可以寫在 HTTP 回應標頭（X-Robots-Tag），而不是 HTML 的 meta。
+ * seo-check.mjs 只讀檔案、看不到標頭——noindex 寫在 CDN 或伺服器設定裡的站，
+ * 離線檢核會整片綠燈。這裡補上首頁的標頭。
+ *
+ * 格式：「X-Robots-Tag: noindex, nofollow」「X-Robots-Tag: Bingbot: ai-grounding:disallow」。
+ *
+ * ⚠ 只看首頁。標頭可以逐路徑設定，首頁沒有不代表其他頁沒有。
+ * ⚠ 同一個回應有多個 X-Robots-Tag 時，fetch 會把它們併成一行逗號分隔的字串，
+ *   原本的標頭邊界看不到。所以沒帶爬蟲前綴的指令沿用前一個前綴——這是近似，不是規格；
+ *   真的要確認逐行內容，用 `curl -sI <站>` 看原始標頭。 */
+const XR_DIRECTIVE_KEYS = new Set(['max-snippet', 'max-image-preview', 'max-video-preview', 'unavailable_after', 'ai-training', 'ai-grounding']);
+function parseXRobots(value) {
+  const out = [];
+  let bot = '*';
+  for (const raw of value.split(',')) {
+    let tok = raw.trim();
+    if (!tok) continue;
+    const m = tok.match(/^([A-Za-z][\w-]*)\s*:\s*(.+)$/);
+    if (m && !XR_DIRECTIVE_KEYS.has(m[1].toLowerCase())) { bot = m[1].toLowerCase(); tok = m[2].trim(); }
+    out.push({ bot, directive: tok.toLowerCase().replace(/\s*:\s*/, ':') });
+  }
+  return out;
+}
+
+async function checkXRobots() {
+  const r = await probe('/', { accept: 'text/html' });
+  if (!r.ok) { add('warn', 'AGENT-PROBE-FAILED', `首頁 X-Robots-Tag 探測失敗（${r.error}）`); return; }
+  const raw = r.headers.get('x-robots-tag');
+  if (!raw) return;
+  const d = parseXRobots(raw);
+  const forSearch = (x) => ['*', 'googlebot', 'bingbot'].includes(x.bot);
+  const shown = `X-Robots-Tag: ${raw}`;
+
+  /* noindex 寫在標頭裡是最危險的形狀：HTML 乾乾淨淨，整站卻不進索引。
+     常見成因是 staging 的 CDN 規則被帶上正式站。 */
+  const noindex = d.some((x) => forSearch(x) && (x.directive === 'noindex' || x.directive === 'none'));
+  if (noindex) {
+    add('error', 'AGENT-XROBOTS-NOINDEX',
+      `首頁的回應標頭是「${shown}」——首頁不會被收錄。這寫在伺服器或 CDN 設定裡，HTML 看不到，seo-check.mjs 也抓不到。常見成因：staging 環境的規則帶上了正式站`);
+  } else {
+    /* 對應 L3-AI-SNIPPET-BLOCKED。Google gen-ai-controls：nosnippet 與 max-snippet
+       「prevent your content from being used as a direct input for AI Overviews and AI Mode」 */
+    const snip = d.find((x) => forSearch(x) && (x.directive === 'nosnippet' || /^max-snippet:0$/.test(x.directive)));
+    if (snip) {
+      add('warn', 'AGENT-XROBOTS-SNIPPET-BLOCKED',
+        `首頁的回應標頭是「${shown}」——${snip.directive} 讓首頁不具快照資格，Google 文件說這也會讓內容不被當成 AI Overviews／AI Mode 的直接輸入。若非刻意，到伺服器或 CDN 設定拿掉`);
+    }
+  }
+
+  /* Bing 的 AI 使用偏好（2026-10-30 公告）的標頭版本：「X-Robots-Tag: Bingbot: ai-training:disallow」。
+     判準與 seo-check.mjs 的 L1-BING-AI-PREF-INVALID／L3-AI-GROUNDING-OPTOUT 相同。
+     沒帶前綴的 ai-* 也收：官方範例都帶 Bingbot:，不帶時 Bing 讀不讀**未確認**，
+     寧可把設定列出來讓人看，也不要因為少了前綴就當作沒寫。 */
+  const AI_PREF_VALUES = { training: ['allow', 'disallow'], grounding: ['allow', 'disallow', 'disallowextended'] };
+  const prefs = d.filter((x) => x.bot === 'bingbot' || x.bot === '*')
+    .map((x) => x.directive.match(/^ai-(training|grounding):([\w-]*)$/))
+    .filter(Boolean)
+    .map((m) => ({ use: m[1], val: m[2] }));
+  const bad = prefs.filter((p) => !AI_PREF_VALUES[p.use].includes(p.val));
+  if (bad.length) {
+    add('warn', 'AGENT-XROBOTS-AI-PREF-INVALID',
+      `首頁標頭的 AI 使用偏好不在官方清單：${bad.map((p) => `ai-${p.use}:${p.val || '（空值）'}`).join('、')}（${shown}）——training 只接受 allow／disallow，grounding 另有 disallowextended。寫錯的值等於沒設`);
+  }
+  const out = prefs.find((p) => p.use === 'grounding' && (p.val === 'disallow' || p.val === 'disallowextended'));
+  if (out && !noindex) {
+    add('info', 'AGENT-XROBOTS-AI-OPTOUT',
+      `首頁標頭設了 ai-grounding:${out.val}——${out.val === 'disallow'
+        ? '首頁不會被拿來生成 Bing／Copilot 的 AI 回答'
+        : '首頁只給微軟自家的 AI 體驗用，第三方 grounding 服務拿不到'}。Bing 原文說這會顯著降低在 AI 回答中的能見度，一般搜尋不受影響。若是刻意的，可忽略`);
+  }
+
+  /* noarchive／nocache 的意義改變：2027-03-01 起 Bing 不再把它們讀成 AI 偏好。
+     ⏳ 2027-09-30 過渡期結束後可以拿掉，與 SITE-NOARCHIVE-AI-TRANSITION 同步。 */
+  const legacy = d.some((x) => (x.bot === '*' || x.bot === 'bingbot') && /^no(?:archive|cache)$/.test(x.directive));
+  if (legacy && !prefs.length) {
+    add('info', 'AGENT-XROBOTS-NOARCHIVE',
+      `首頁標頭有 noarchive／nocache 但沒有新的 AI 使用偏好（${shown}）——Bing 從 2027-03-01 起不再把它們當成 AI 偏好。若當初是為了擋 AI，改用「Bingbot: ai-training:disallow」與「Bingbot: ai-grounding:disallow」，grounding 另要在 Bing Webmaster Tools 登記過渡偏好`);
+  }
+}
+
 /* ── 執行 ──────────────────────────────────────────────────────────────── */
 await checkBotChallenge();
+await checkXRobots();
 await checkSoft404();
 await checkMachineFiles();
 await checkSitemapProbeGap();

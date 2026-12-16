@@ -422,6 +422,30 @@
       "watch": "updated",
       "quote": "Gemini models integrated directly with Google's core web ranking, information retrieval, and quality systems",
       "note": "2026-11-24 新增，查證 2026-12-15（Last updated 2026-12-10）。說明 AI Overviews 從已排名的結果取快照、再做 query fan-out 與 corroboration。目前不是規則依據；它支持本 repo 一貫的立場：AI 可見度建立在一般排名之上，沒有另一套捷徑。"
+    },
+    {
+      "id": "gsc-api-generative-ai-2026",
+      "name": "Search Console API：生成式 AI 成效資料與平台資源（2026-12-09）",
+      "version": "2026-12-09",
+      "url": "https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms",
+      "usedBy": [
+        "SKILL.md〈官方的 AI 可見度報表〉"
+      ],
+      "watch": "hash",
+      "quote": "average position and query-level breakdowns aren't included",
+      "note": "查證 2026-12-16。scope 設為 generativeAi 可取 AI Overviews／AI Mode／Discover AI 功能的點擊、曝光、CTR；資料起點 2026-05-18；沒有平均排名與查詢層級明細。同文宣布平台資源（YouTube、Instagram、TikTok、X）支援 API。報表本身的使用建議在 ai-optimization-guide 的〈Measure visibility in generative AI features with Search Console〉一節（已由 ai-features 條目監測）。"
+    },
+    {
+      "id": "bing-ai-performance-2026",
+      "name": "Bing Webmaster Tools：AI Performance（2026-02-10 公開預覽）",
+      "version": "2026-02-10",
+      "url": "https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/",
+      "usedBy": [
+        "SKILL.md〈官方的 AI 可見度報表〉"
+      ],
+      "watch": "hash",
+      "quote": "you can understand how often your content is cited in generative answers",
+      "note": "查證 2026-12-16。涵蓋 Microsoft Copilot、Bing 的 AI 摘要與部分合作夥伴整合；後續 2026-06 加入意圖、引用占比、比較，2026-10 加入主題（依 2026-12 盤點，該兩則未逐字核對）。"
     }
   ]
 }

@@ -249,7 +249,7 @@ async function fetchEntries(f, seen = new Set()) {
 
 async function fetchUnfiltered(f, seen) {
   const get = async (url) => {
-    const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': UA } });
+    const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': UA, 'accept-language': 'en-US,en;q=0.9' } });   // 理由見 check-sources.mjs 的 get()
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const items = f.kind === 'sitemap' ? parseSitemap(text, f.include)

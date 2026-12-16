@@ -96,7 +96,7 @@ node scripts/agent-check.mjs --site https://example.com
 
 整支跑完個位數請求，請求間留 300ms，UA 表明身分（`yaeo-agent-check/1.0`）。
 
-**11 條規則**：
+**16 條規則**：
 
 | 代碼 | 級 | 抓什麼 | 修完怎麼確認 |
 |---|---|---|---|
@@ -110,6 +110,11 @@ node scripts/agent-check.mjs --site https://example.com
 | `AGENT-MD-NEGOTIATION` | info | `Accept: text/markdown` 沒有內容協商 | 順便報 HTML 有多少比例不是正文 |
 | `AGENT-MACHINE-CATALOG` | info | 有沒有 `.well-known` 機器可讀目錄 | 沒 API 就該是空的，**不要補空殼** |
 | `AGENT-PROBE-FAILED` | warn | 某次探測連不上 | **這條代表「無法判定」，不是通過** |
+| `AGENT-XROBOTS-NOINDEX` | error | 首頁的 `X-Robots-Tag` 標頭含 `noindex`／`none`——HTML 看不到，`seo-check.mjs` 也抓不到 | `curl -sI <站>` 看標頭，拿掉後重跑 |
+| `AGENT-XROBOTS-SNIPPET-BLOCKED` | warn | 標頭含 `nosnippet`／`max-snippet:0`——對應 `L3-AI-SNIPPET-BLOCKED` | 同上 |
+| `AGENT-XROBOTS-AI-PREF-INVALID` | warn | 標頭的 Bing AI 使用偏好值不在官方清單——對應 `L1-BING-AI-PREF-INVALID` | 同上 |
+| `AGENT-XROBOTS-AI-OPTOUT` | info | 標頭退出（或部分退出）Bing／Copilot 的 AI 回答——對應 `L3-AI-GROUNDING-OPTOUT` | 刻意的就忽略 |
+| `AGENT-XROBOTS-NOARCHIVE` | info | 標頭有 `noarchive`／`nocache` 卻沒有新偏好——對應 `SITE-NOARCHIVE-AI-TRANSITION`。⏳ 過渡期到 2027-09-30 | 改寫後重跑 |
 | `AGENT-BOT-CHALLENGE` | info | 一般自動化請求拿到挑戰頁（CAPTCHA、`cf-mitigated: challenge`）或 403 | Search Console 網址檢查用「測試線上網址」看 Googlebot 拿到的是不是正文。**本工具冒充不了經驗證的爬蟲**，所以這條只能說「防護開著」，說不了「例外有沒有設」 |
 
 > ⚠ **`info` 那幾條不是待辦清單。** 內容站沒有 API 就不該有 `openapi.json`；
@@ -465,6 +470,23 @@ people-first content〉的自評問題逐頁過一遍。下表的英文是官方
 誠實的答案是「你驗不了」，而那比一個假的驗法有用——這也和
 `L3-GEO-*` 本來就只報 `info`、不給目標數字是同一個理由。
 
+#### 官方的 AI 可見度報表（2026 起）
+
+兩家搜尋引擎現在都有長期的彙總數據，這是比「改完自己去問 ChatGPT」可靠得多的量測：
+
+| 報表 | 看得到什麼 | 看不到什麼 |
+|---|---|---|
+| **Search Console 生成式 AI 成效報表**（Search 與 Discover） | AI Overviews、AI Mode、Discover AI 功能帶來的點擊、曝光、CTR；可依頁面、國家、裝置、日期分組。資料從 2026-05-18 起 | **平均排名與查詢層級明細**（官方明寫不提供） |
+| Search Console **Insights 報表** | 帶你出現在 AI 回答的**查詢群組**、上升中的群組、各群組的**曝光占比**（AI 回答附上你網站連結的比例） | 單一查詢 |
+| Search Console **API**（2026-12-09 起） | 同上，用 `searchanalytics.query` 加 `"scope": "generativeAi"` 拉，可做排程報表 | 同上 |
+| **Bing Webmaster Tools AI Performance**（2026-02 公開預覽） | 你的網站在 Copilot、Bing AI 摘要裡**被引用**的次數、哪些網址被引用、引用趨勢 | — |
+
+怎麼用（摘自 Google AI 優化指南的〈Measure visibility…〉一節）：找 CTR 偏高的頁面看它做對了什麼；
+用比較模式看哪些頁**穩定**有曝光、哪些只是一時；曝光占比低的核心主題優先補內容。
+
+⚠ **這些報表仍然不能歸因單一修改。** 它們是彙總、有延遲，而且 AI 回答的來源每天大幅更換——
+看的是幾週以上的趨勢，不是「改完隔天數字有沒有動」。`L3-GEO-*` 仍屬 `no-single-shot`。
+
 > ⚠ **這一節由測試強制。** `rule-index.test.mjs` 斷言每條規則都歸到了某個
 > 驗證層級，新增規則卻沒歸類就會失敗並指名；同時斷言本節存在。
 >
@@ -509,8 +531,8 @@ people-first content〉的自評問題逐頁過一遍。下表的英文是官方
 3. **用 `noarchive`／`nocache` 擋 Bing AI 的站要在 2027-03-01 前改寫**，grounding 還要到
    Bing Webmaster Tools 登記過渡偏好（`SITE-NOARCHIVE-AI-TRANSITION`）。
 
-靜態檢核看得到的只有 robots.txt 與 meta。**Search Console 的設定、X-Robots-Tag 標頭都看不到**，
-報告沒提不代表沒設。
+靜態檢核看得到的只有 robots.txt 與 meta。**X-Robots-Tag 標頭要跑 `agent-check.mjs`**
+（只看首頁，`AGENT-XROBOTS-*`）；**Search Console 的設定兩支都看不到**，報告沒提不代表沒設。
 
 ## 別被 SEO 工具的「missing」嚇到
 
@@ -745,6 +767,7 @@ node skills/seo-aeo-audit/test/agent-check-rules.test.mjs
 node skills/seo-aeo-audit/test/fake-heading.test.mjs
 node skills/seo-aeo-audit/test/trust-signals.test.mjs
 node skills/seo-aeo-audit/test/ai-usage-prefs.test.mjs
+node skills/seo-aeo-audit/test/xrobots.test.mjs
 ```
 
 零相依，直接跑。70 條規則裡只有這幾條有測試——**不是因為別條不重要，
@@ -760,6 +783,7 @@ node skills/seo-aeo-audit/test/ai-usage-prefs.test.mjs
 | `L3-GEO-SIGNALS-*` 的引言判準 | 只認中文引號與 blockquote，拉丁引號 `"…"` 完全不算。**同一門課的週次頁中文版引言 18–27 處、英文版 0 處**，26 頁英文課程頁裡 24 頁被誤報。判準綁在書寫系統上，同一份內容會因語言得到不同結論 |
 | 〈連線層〉規則表 | 新增一支會報代碼的腳本，就得同時新增守著它的測試——這個 repo 的文件數字**漂過三次**。順便釘住「`seo-check.mjs` 維持零 `fetch`」，那是兩支分家的理由本身 |
 | `noindex` 降級判準 | 同一原則**套得不均勻**（同一個 meta 欄位上 `L1-DESC-SHORT` 降 info、`L1-DESC-MISSING` 卻報 error）。而降級的邊界——**OG 不降**——是個很順口就會被人一起降掉的判斷，靠反向斷言釘住 |
+| `AGENT-XROBOTS-*` | 唯一需要真實 HTTP 才測得到的一組，所以測試起一個本機伺服器回指定標頭。守著兩件事：標頭 noindex 要報 error（HTML 看不到，最容易整站消失而不自知），以及 `max-snippet:50` 這類**帶冒號的指令不能被誤認成爬蟲前綴** |
 | AI 使用偏好（`__usage_ai-training` 等） | 寫錯一個字元整段無效，而 robots.txt 對不認得的 user-agent **不會報錯**。研究代理轉述 Bing 公告時就寫成兩個底線——人和模型都會錯，所以要有斷言守著正確拼法與「allow 不算退出」 |
 | `L2-FAKE-HEADING` | 只看 class 名稱，把**包住真正 `<h3>` 的容器**（`<div class="section-title"><h3>…</h3></div>`）也報成 error。實測是一個網站上線前審核裡**唯一剩下的 error**——誤判正好落在「error 歸零」這個驗收標準上。反向斷言守著真正冒充標題的 `<p>`／`<div>` 仍要報 |
 
@@ -944,6 +968,8 @@ node skills/seo-aeo-audit/test/ai-usage-prefs.test.mjs
 | [Google：Consolidate duplicate URLs](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) | `SITE-TITLE-NEAR-DUP` 的「不是懲罰」措辭 |
 | [Google：AI features and your website](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)（原 `appearance/ai-features`，2026-12 起 301 併入上一列那份指南） | L4 清單與 AI 引用的關係（生成式功能沿用核心排名與品質系統） |
 | [Google：Control how your content is used for generative AI](https://developers.google.com/search/docs/fundamentals/gen-ai-controls) | 〈AI 使用偏好〉：Google 的訓練／grounding 控制總表；`__usage_ai-training` 預計 2027 年初支援 |
+| [Search Console API：Generative AI performance data（2026-12-09）](https://developers.google.com/search/blog/2026/12/search-console-api-ai-platforms) | 〈官方的 AI 可見度報表〉：`scope: generativeAi`、資料起點 2026-05-18、無平均排名與查詢層級 |
+| [Bing：AI Performance in Bing Webmaster Tools（2026-02-10）](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/) | 〈官方的 AI 可見度報表〉：Copilot／Bing AI 摘要的引用次數 |
 | [Bing：clearer preferences for training and grounding（2026-10-30）](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/) | `L1-BING-AI-PREF-INVALID`、`L3-AI-GROUNDING-OPTOUT`、`SITE-ROBOTS-USAGE-INVALID`、`SITE-NOARCHIVE-AI-TRANSITION` |
 | [DuckDuckGo：DuckAssistBot](https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot) | `SITE-AI-*` 檢索型清單（只用於 AI 回答、不用於訓練；擋掉 72 小時後生效、不影響自然排名） |
 | [Google：Moving to a CDN（2026-11-11）](https://developers.google.com/search/blog/2026/11/crawling-cdn) | `AGENT-BOT-CHALLENGE` |

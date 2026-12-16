@@ -72,8 +72,11 @@ const denoise = (html) =>
  * 監測一個沒有人會看到的版本。
  */
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+/* 語言也要固定。沒送 Accept-Language 時，Google 的 devsite 會隨機回不同語系的版本——
+   2026-12-16 實測同一篇 Search Central 部落格三抓兩次英文、一次阿拉伯文，
+   hash 模式因此一直報 🌀（同次兩抓不一致）。這不是頁面在變，是我們沒說要哪個語言。 */
 const get = (url, init = {}) =>
-  fetch(url, { redirect: 'follow', ...init, headers: { 'user-agent': UA, ...(init.headers ?? {}) } });
+  fetch(url, { redirect: 'follow', ...init, headers: { 'user-agent': UA, 'accept-language': 'en-US,en;q=0.9', ...(init.headers ?? {}) } });
 const md5 = (s) => createHash('md5').update(s).digest('hex').slice(0, 12);
 
 const results = [];
