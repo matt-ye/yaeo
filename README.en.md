@@ -335,7 +335,7 @@ number; L4 is left to a human.
 | [Ahrefs llms.txt study](https://ahrefs.com/blog/llmstxt-study/) (137,210 domains) | 97% of llms.txt files never fetched; coding agents the one visible consumer |
 | Google Search Central documentation | Most of L1 / L2 |
 
-Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 33,
+Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 35,
 two of which have a deliberately empty `usedBy` — they record evidence conflicts, not
 grounds for any rule. Topics that were investigated and **failed** the bar live in
 [`watch/investigated.json`](watch/investigated.json) (11 so far), so nobody reruns the same

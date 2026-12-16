@@ -296,7 +296,7 @@ L4 交給人判讀。
 | [Ahrefs llms.txt 研究](https://ahrefs.com/blog/llmstxt-study/)（137,210 網域） | llms.txt 97% 零抓取；編碼代理是唯一明顯消費端 |
 | Google Search Central 官方文件 | L1／L2 多數規則 |
 
-只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 33 筆完整紀錄，其中兩筆的
+只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 35 筆完整紀錄，其中兩筆的
 `usedBy` **刻意留空**——[`geo-sfe-2026`](https://arxiv.org/abs/2603.29979) 與
 [`e-geo-2026`](https://arxiv.org/abs/2511.20867) 記錄的是證據衝突，不是任何規則的依據。
 

@@ -31,7 +31,7 @@ const APPEND = argv.includes('--append');
 
 /* 與 check-sources.mjs 同樣的理由：用預設 UA 抓到的是沒有人會看到的版本 */
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-const get = (url) => fetch(url, { redirect: 'follow', headers: { 'user-agent': UA } });
+const get = (url) => fetch(url, { redirect: 'follow', headers: { 'user-agent': UA, 'accept-language': 'en-US,en;q=0.9' } });   // 理由見 check-sources.mjs 的 get()
 
 /* 疑似爬蟲名稱的樣式。保守取向：
    - 必須含 Bot／bot／Crawler／spider／-User／-SearchBot 之類的字尾或字根
