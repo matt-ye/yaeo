@@ -14,7 +14,7 @@ description: 檢核網站的 SEO/AEO 品質並提出修法。四層檢核——�
 
 | 層 | 內容 | 判定方式 |
 |---|---|---|
-| L1 技術基礎 | title／description／canonical／OG／lang／sitemap／robots | 腳本全自動 |
+| L1 技術基礎 | title／description／canonical／OG／lang／sitemap／robots；首頁的 `X-Robots-Tag` 標頭要跑連線層 | 腳本全自動 |
 | L2 內容結構 | **正文可見量**、heading 階層、空標題、假標題、圖片 alt、內部連結、JSON-LD | 腳本全自動 |
 | L3 AI 可見度 | **站層級**：標準檔＋爬蟲分流（`SITE-*`，自動）／**頁層級**：GEO 引用訊號（`L3-*`，自動）、段落自足性與 Q&A 結構（人工） | 半自動 |
 | L4 YMYL/E-E-A-T | 作者資訊、專業佐證、共識一致性、AI 內容加值 | 人工判讀 |
@@ -363,6 +363,13 @@ FeatGEO 的 `list_density`、[SAGEO Arena](https://arxiv.org/abs/2602.12187) 的
 - **段落自足性**——每個段落抽出來單獨看，還讀得懂嗎？AI 是以 chunk 為單位擷取的
 - **Q&A 結構**——標題用真實問句，答案緊接在標題下第一段
 - **Bing 收錄**——ChatGPT Search 高度依賴 Bing 索引，只顧 Google 會漏掉這條路
+- **Search Console 的 Search generative AI control**（2026-12 新增）——兩支腳本都看不到。
+  到 Search Console 設定確認**沒有**選「Exclude my site's links and content from Search generative AI features」；
+  選了，整站的連結與內容不會出現在 Search 與 Discover 的生成式 AI 功能（含 AI Overviews、AI Mode）；一般搜尋結果與模型訓練不受影響。詳見〈AI 使用偏好〉
+- **重要內頁的 `X-Robots-Tag`**（2026-12 新增）——`agent-check.mjs` 只看首頁，標頭可以逐路徑設定。
+  挑幾個主要內頁跑 `curl -sI <網址>`，確認沒有 `noindex`／`nosnippet`／`max-snippet:0`
+- **每月看一次官方 AI 可見度報表**（2026-12 新增）——Search Console 生成式 AI 成效報表與
+  Bing Webmaster Tools AI Performance。看幾週以上的趨勢，不拿來驗單一修改；用法見〈官方的 AI 可見度報表〉
 
 ### L4 YMYL / E-E-A-T（人工判讀，財經、醫療、法律內容必做）
 
