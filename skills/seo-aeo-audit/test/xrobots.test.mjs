@@ -39,11 +39,13 @@ function serve(xrobots) {
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok(srv)));
 }
 
+/* 子行程失敗、逾時或輸出不是 JSON 時回傳 null，不是 []——空陣列會讓所有「不報」的斷言靜默通過。
+   agent-check 有 error 時離開碼是 1，那是正常結果，不算失敗。 */
 function runChecker(port) {
   return new Promise((ok) => {
-    execFile(process.execPath, [CHECKER, '--site', `http://127.0.0.1:${port}`, '--json'], { encoding: 'utf8' },
-      (err, stdout) => {
-        try { ok(JSON.parse(stdout).findings ?? []); } catch { ok([]); }
+    execFile(process.execPath, [CHECKER, '--site', `http://127.0.0.1:${port}`, '--json'], { encoding: 'utf8', timeout: 60000 },
+      (err, stdout, stderr) => {
+        try { ok(JSON.parse(stdout).findings ?? null); } catch { ok({ broken: `${err?.message ?? ''} ${stderr ?? ''}`.trim().slice(0, 200) }); }
       });
   });
 }
@@ -78,7 +80,15 @@ const codes = (name) => results[name].filter((f) => f.code.startsWith('AGENT-XRO
 const has = (name, code, level) => results[name].some((f) => f.code === code && (!level || f.level === level));
 const none = (name) => codes(name).length === 0;
 
-check(results.none.length > 0, '檢核器對本機伺服器有產出（測試環境本身正常）', `findings ${results.none.length}`);
+/* 每一台都要有產出（至少有 AGENT-MD-NEGOTIATION 之類的 info），否則該案例的斷言不算數 */
+for (const c of CASES) {
+  const r = results[c.name];
+  if (!Array.isArray(r) || !r.length) {
+    check(false, `案例 ${c.name}：檢核器有正常產出`, r?.broken ?? '沒有任何 findings');
+    results[c.name] = [];
+  }
+}
+check(Object.values(results).every((r) => r.length), '每個案例的檢核器都有正常產出（否則下面的「不報」斷言不可信）');
 check(none('none'), '⟲ 沒有 X-Robots-Tag → 不報任何 AGENT-XROBOTS-*', codes('none').join(' '));
 check(has('noindex', 'AGENT-XROBOTS-NOINDEX', 'error'), '標頭 noindex → AGENT-XROBOTS-NOINDEX error', codes('noindex').join(' '));
 check(has('none-directive', 'AGENT-XROBOTS-NOINDEX', 'error'), '標頭 none（＝noindex, nofollow）→ NOINDEX error', codes('none-directive').join(' '));

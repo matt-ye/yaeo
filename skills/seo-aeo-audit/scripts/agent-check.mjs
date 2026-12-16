@@ -292,8 +292,9 @@ async function checkBotChallenge() {
  *
  * ⚠ 只看首頁。標頭可以逐路徑設定，首頁沒有不代表其他頁沒有。
  * ⚠ 同一個回應有多個 X-Robots-Tag 時，fetch 會把它們併成一行逗號分隔的字串，
- *   原本的標頭邊界看不到。所以沒帶爬蟲前綴的指令沿用前一個前綴——這是近似，不是規格；
- *   真的要確認逐行內容，用 `curl -sI <站>` 看原始標頭。 */
+ *   原本的標頭邊界看不到。所以沒帶爬蟲前綴的指令沿用前一個前綴——這是近似，不是規格。
+ *   **誤差方向是漏報，不是誤報**：「otherbot: noindex」後面接另一個標頭的「nosnippet」時，
+ *   nosnippet 會被算到 otherbot 頭上而不報。真的要確認逐行內容，用 `curl -sI <站>` 看原始標頭。 */
 const XR_DIRECTIVE_KEYS = new Set(['max-snippet', 'max-image-preview', 'max-video-preview', 'unavailable_after', 'ai-training', 'ai-grounding']);
 function parseXRobots(value) {
   const out = [];
@@ -311,6 +312,10 @@ function parseXRobots(value) {
 async function checkXRobots() {
   const r = await probe('/', { accept: 'text/html' });
   if (!r.ok) { add('warn', 'AGENT-PROBE-FAILED', `首頁 X-Robots-Tag 探測失敗（${r.error}）`); return; }
+  /* 被機器人防護擋下時（403／429／503、挑戰頁），拿到的是防護層的回應，不是網站的設定——
+     那種回應帶什麼標頭都不能拿來判斷首頁收不收錄。AGENT-BOT-CHALLENGE 會另外報。 */
+  const ok2xx = r.status >= 200 && r.status < 300;
+  if (!ok2xx || (r.headers.get('cf-mitigated') || '').toLowerCase() === 'challenge') return;
   const raw = r.headers.get('x-robots-tag');
   if (!raw) return;
   const d = parseXRobots(raw);

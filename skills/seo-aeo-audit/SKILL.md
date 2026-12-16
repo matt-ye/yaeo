@@ -476,15 +476,16 @@ people-first content〉的自評問題逐頁過一遍。下表的英文是官方
 
 | 報表 | 看得到什麼 | 看不到什麼 |
 |---|---|---|
-| **Search Console 生成式 AI 成效報表**（Search 與 Discover） | AI Overviews、AI Mode、Discover AI 功能帶來的點擊、曝光、CTR；可依頁面、國家、裝置、日期分組。資料從 2026-05-18 起 | **平均排名與查詢層級明細**（官方明寫不提供） |
-| Search Console **Insights 報表** | 帶你出現在 AI 回答的**查詢群組**、上升中的群組、各群組的**曝光占比**（AI 回答附上你網站連結的比例） | 單一查詢 |
-| Search Console **API**（2026-12-09 起） | 同上，用 `searchanalytics.query` 加 `"scope": "generativeAi"` 拉，可做排程報表 | 同上 |
-| **Bing Webmaster Tools AI Performance**（2026-02 公開預覽） | 你的網站在 Copilot、Bing AI 摘要裡**被引用**的次數、哪些網址被引用、引用趨勢 | — |
+| **Search Console 生成式 AI 成效報表**（Search 與 Discover） | AI Overviews、AI Mode 與 Discover 生成式 AI 功能帶來的點擊、曝光、CTR；Pages 表與比較模式 | **平均排名與查詢層級明細**——API 公告原文：「As in Search Console, average position and query-level breakdowns aren't included」 |
+| Search Console **Insights 報表** | 帶你出現在 AI 回答的**查詢群組**、上升中的群組、各群組的**曝光占比**（AI 回答附上你網站連結的比例） | — |
+| Search Console **API**（2026-12-09 起） | 同一份資料，用 `searchanalytics.query` 加 `"scope": "generativeAi"` 拉；公告舉例可依頁面、國家、裝置、日期分組；歷史資料從 2026-05-18 起 | 同上（平均排名、查詢層級） |
+| **Bing Webmaster Tools AI Performance**（2026-02 公開預覽） | 你的網站在 Copilot、Bing AI 摘要裡**被引用**的次數、哪些網址被引用、引用趨勢、AI 檢索用的關鍵詞 | 引用在回答裡的位置、排名或頁面重要性（原文明寫不代表這些）；關鍵詞只是**取樣** |
 
 怎麼用（摘自 Google AI 優化指南的〈Measure visibility…〉一節）：找 CTR 偏高的頁面看它做對了什麼；
 用比較模式看哪些頁**穩定**有曝光、哪些只是一時；曝光占比低的核心主題優先補內容。
 
-⚠ **這些報表仍然不能歸因單一修改。** 它們是彙總、有延遲，而且 AI 回答的來源每天大幅更換——
+⚠ **這些報表仍然不能歸因單一修改**（本 repo 的判斷，不是官方說法）：它們是彙總數據，
+而上面引用的 arXiv 2604.07585 量到 AI 回答的來源每天約換掉 65%——
 看的是幾週以上的趨勢，不是「改完隔天數字有沒有動」。`L3-GEO-*` 仍屬 `no-single-shot`。
 
 > ⚠ **這一節由測試強制。** `rule-index.test.mjs` 斷言每條規則都歸到了某個
