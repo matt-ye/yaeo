@@ -82,6 +82,46 @@ const FEEDS = [
     kind: 'sitemap',
     include: /^https:\/\/akseolabs\.com\/blog\/(?!category\/)[^/]+\/?$/,
   },
+  /*
+   * 搜尋引擎官方的機器可讀管道（2026-12-15 盤點後加入，見 watch/reviews/2026-12-platform-algorithms.md）。
+   * 這幾個是一手來源，不是線索——但送判讀的理由一樣：人不會每個月去翻。
+   */
+  {
+    id: 'google-docs-updates',
+    name: 'Google Search Central 文件變更紀錄',
+    url: 'https://developers.google.com/search/updates/search_docs_updates.rss',
+    why: 'Google 搜尋文件**任何一頁**改了都會列在這裡。sources.json 只盯本 repo 引用的那幾頁，這份補上沒被引用、但可能該被引用的變更。',
+  },
+  {
+    id: 'google-search-status',
+    name: 'Google Search Status Dashboard（核心／spam 更新紀錄）',
+    url: 'https://status.search.google.com/incidents.json',
+    why: '核心更新與 spam 更新的起訖日。不會改規則，但使用者回報「排名掉了」時，第一個要對照的就是這份。',
+    /* Atom（/feed.atom）只有最新一筆，月巡檢會漏掉同月的第二次更新；
+       incidents.json 有完整清單。它不是官方宣告的 API，格式變了會走「解析不到任何項目」的警告。 */
+    kind: 'status-json',
+  },
+  {
+    id: 'bing-webmaster-blog',
+    name: 'Bing Webmaster Blog',
+    url: 'https://blogs.bing.com/webmaster/feed/',
+    why: 'Bing 的站長工具與 AI Performance 報表公告。',
+  },
+  {
+    id: 'bing-search-blog',
+    name: 'Bing Search Blog',
+    url: 'https://blogs.bing.com/search/feed/',
+    why: 'Bing 的 AI 使用偏好（training／grounding，2027-02-01 生效）就是在這裡公告的；L1-BING-AI-PREF-INVALID 等四條規則依賴它。',
+  },
+  {
+    id: 'openai-news',
+    name: 'OpenAI News（只收爬蟲、發布者、訓練偏好相關標題）',
+    url: 'https://openai.com/news/rss.xml',
+    why: 'OpenAI 的爬蟲規則與訓練偏好支援（如 __usage_ai-training）會在這裡公告。',
+    /* 整份 feed 一千多篇，絕大多數是產品新聞。不過濾的話一個月幾十篇全送判讀，
+       真正相關的那一兩篇會被淹掉。過濾是在標題上做，寧寬勿窄。 */
+    titleFilter: /crawl|\bbots?\b|robots|publisher|training|preference|search|web\b/i,
+  },
   {
     id: 'informs-mksc',
     name: 'Marketing Science 期刊目次（INFORMS，同儕審查）',
@@ -144,6 +184,20 @@ function parseSitemap(xml, include) {
   }).filter((e) => e.id && (!include || include.test(e.id)));
 }
 
+/* Search Status Dashboard 的 incidents.json：每筆是一次更新事件（核心、spam、Discover…）。
+   id 用事件 id，所以同一次更新的後續狀態（開始→結束）不會被當成新項目重報。 */
+function parseStatusJson(text) {
+  const data = JSON.parse(text);
+  const list = Array.isArray(data) ? data : (data?.incidents ?? []);   // 根改成物件時不要丟 TypeError
+  return list.map((x) => ({
+    id: String(x.id ?? x.uri ?? ''),
+    title: String(x.external_desc ?? '').trim(),
+    summary: `${x.service_name ?? ''}｜${String(x.begin ?? '').slice(0, 10)} 開始${x.end ? `，${String(x.end).slice(0, 10)} 結束` : '，進行中'}`,
+    date: String(x.begin ?? '').slice(0, 10),
+    link: x.uri ? `https://status.search.google.com/${x.uri}` : 'https://status.search.google.com/',
+  })).filter((e) => e.id && e.title);
+}
+
 /* WordPress feed 翻頁（?paged=N）。停止條件依序：
    1. 這頁出現已看過的項目——已經接回上次的位置，再往回都是舊的
    2. 這頁跟上一頁完全相同——站方忽略 paged 參數（Semrush 就是）
@@ -183,12 +237,25 @@ async function fetchWpPages(f, get, seen) {
 
 /* 抓一個 feed 的全部項目。有 `page` 設定就往回分頁，直到某頁不滿一頁
    （＝到底了）或撞到 maxPages。沒有 `page` 的照原樣抓一次。 */
+/* titleFilter 在翻頁**之後**才套用：先過濾的話，一頁被濾成空會被 fetchWpPages
+   當成「到底了」，兩頁都濾成空也會被誤判成「站方不支援翻頁」。 */
 async function fetchEntries(f, seen = new Set()) {
+  const all = await fetchUnfiltered(f, seen);
+  if (!f.titleFilter) return all;
+  const kept = all.filter((e) => f.titleFilter.test(e.title));
+  kept.truncated = all.truncated;
+  return kept;
+}
+
+async function fetchUnfiltered(f, seen) {
   const get = async (url) => {
     const res = await fetch(url, { redirect: 'follow', headers: { 'user-agent': UA } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    return f.kind === 'sitemap' ? parseSitemap(text, f.include) : parseFeed(text);
+    const items = f.kind === 'sitemap' ? parseSitemap(text, f.include)
+      : f.kind === 'status-json' ? parseStatusJson(text)
+      : parseFeed(text);
+    return items;
   };
 
   if (f.wpPage) return fetchWpPages(f, get, seen);

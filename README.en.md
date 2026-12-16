@@ -82,7 +82,7 @@ So the rules are organised by "can it be seen, can it be understood, will it be 
 
 | Path | What it is |
 |---|---|
-| `skills/seo-aeo-audit/` | Claude Code skill: four layers of checks, **66 rules** (L1 13 / L2 32 / L3 4 / SITE 17) |
+| `skills/seo-aeo-audit/` | Claude Code skill: four layers of checks, **70 rules** (L1 14 / L2 32 / L3 5 / SITE 19) |
 | `skills/seo-aeo-audit/scripts/seo-check.mjs` | Zero-dependency static checker (Node, no `npm install`) |
 | `skills/seo-aeo-audit/scripts/psi-check.mjs` | PageSpeed Insights wrapper (bring your own API key) |
 | `skills/seo-aeo-audit/test/` | Regression tests — only for rules whose **criteria have gone wrong before**; see "Which rules deserve a test" |
@@ -335,7 +335,7 @@ number; L4 is left to a human.
 | [Ahrefs llms.txt study](https://ahrefs.com/blog/llmstxt-study/) (137,210 domains) | 97% of llms.txt files never fetched; coding agents the one visible consumer |
 | Google Search Central documentation | Most of L1 / L2 |
 
-Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 29,
+Only the main entries are listed. [`watch/sources.json`](watch/sources.json) holds all 33,
 two of which have a deliberately empty `usedBy` — they record evidence conflicts, not
 grounds for any rule. Topics that were investigated and **failed** the bar live in
 [`watch/investigated.json`](watch/investigated.json) (11 so far), so nobody reruns the same
@@ -354,7 +354,7 @@ a change requires reading the original):
 |---|---|---|
 | ① | Are the sources still there, did they quietly change | Three modes by source type: PDFs compare file size, arXiv compares version number, Google devsite compares the page's own `Last updated` |
 | ② | Has the AI crawler list changed | Forward: are the listed names still in the official docs. Reverse: are there crawlers in the docs that aren't on the list |
-| ③ | Has anything appeared that we don't know about | Sweep Google Search Central's blog, GEO/AEO papers on arXiv, the Marketing Science table of contents, and the AKSEO Labs, Ahrefs, Semrush and WebFX blogs (vendor sources are leads only), then have a model filter for items worth reading in full |
+| ③ | Has anything appeared that we don't know about | Sweep Google Search Central's blog and documentation changelog, Google's ranking-update status feed, both official Bing blogs, OpenAI's crawler and training-preference announcements, GEO/AEO papers on arXiv, the Marketing Science table of contents, and the AKSEO Labs, Ahrefs, Semrush and WebFX blogs (vendor sources are leads only), then have a model filter for items worth reading in full |
 
 The reverse half of ② caught three unlisted crawlers on its first run in 2026-08
 (`OAI-AdsBot`, `Google-CloudVertexBot`, `meta-externalads`). All three were checked and then

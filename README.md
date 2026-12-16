@@ -73,7 +73,7 @@ GEO／AEO 之下，已經由 `L3-GEO-*` 與 `SITE-*` 涵蓋。
 
 | 路徑 | 是什麼 |
 |---|---|
-| `skills/seo-aeo-audit/` | Claude Code skill：四層檢核 ＋ **66 條規則**（L1 13／L2 32／L3 4／SITE 17） |
+| `skills/seo-aeo-audit/` | Claude Code skill：四層檢核 ＋ **70 條規則**（L1 14／L2 32／L3 5／SITE 19） |
 | `skills/seo-aeo-audit/scripts/seo-check.mjs` | 零相依的靜態檢核器（Node，不需 npm install） |
 | `skills/seo-aeo-audit/scripts/psi-check.mjs` | PageSpeed Insights 包裝（需自己的 API key） |
 | `skills/seo-aeo-audit/test/` | 回歸測試。只有**判準出過問題**的規則才有，理由見〈哪些規則值得寫測試〉 |
@@ -296,7 +296,7 @@ L4 交給人判讀。
 | [Ahrefs llms.txt 研究](https://ahrefs.com/blog/llmstxt-study/)（137,210 網域） | llms.txt 97% 零抓取；編碼代理是唯一明顯消費端 |
 | Google Search Central 官方文件 | L1／L2 多數規則 |
 
-只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 29 筆完整紀錄，其中兩筆的
+只列主要的幾筆。[`watch/sources.json`](watch/sources.json) 有 33 筆完整紀錄，其中兩筆的
 `usedBy` **刻意留空**——[`geo-sfe-2026`](https://arxiv.org/abs/2603.29979) 與
 [`e-geo-2026`](https://arxiv.org/abs/2511.20867) 記錄的是證據衝突，不是任何規則的依據。
 
@@ -316,7 +316,7 @@ L4 交給人判讀。
 |---|---|---|
 | ① | 出處還在不在、有沒有悄悄改版 | 依來源性質分三種模式：PDF 比檔案大小、arXiv 比版本號、Google devsite 比頁面自帶的 `Last updated` |
 | ② | AI 爬蟲清單有沒有變 | 正向：清單裡的名稱是否仍在官方文件裡；反向：文件裡有沒有清單外的新爬蟲 |
-| ③ | 有沒有出現我們還不知道的東西 | 掃 Google Search Central 部落格、arXiv 的 GEO／AEO 論文、Marketing Science 期刊目次，以及 AKSEO Labs、Ahrefs、Semrush、WebFX 部落格（廠商來源只當線索），交給模型篩出「值得回去讀原文」的項目 |
+| ③ | 有沒有出現我們還不知道的東西 | 掃 Google Search Central 部落格與文件變更紀錄、Google 核心更新紀錄、Bing 兩個官方部落格、OpenAI 的爬蟲與訓練偏好公告、arXiv 的 GEO／AEO 論文、Marketing Science 期刊目次，以及 AKSEO Labs、Ahrefs、Semrush、WebFX 部落格（廠商來源只當線索），交給模型篩出「值得回去讀原文」的項目 |
 
 ②的反向檢查在 2026-08 首跑時抓到三支清單外的爬蟲（`OAI-AdsBot`、
 `Google-CloudVertexBot`、`meta-externalads`）。三支都經查證後**刻意不納入規則**——

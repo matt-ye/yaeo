@@ -293,7 +293,7 @@
       "id": "ai-features",
       "name": "Google：AI features and your website",
       "version": null,
-      "url": "https://developers.google.com/search/docs/appearance/ai-features",
+      "url": "https://developers.google.com/search/docs/fundamentals/ai-optimization-guide",
       "usedBy": [
         "L4 清單與 AI 引用的關係"
       ],
@@ -374,6 +374,54 @@
       "quote": "a new AI Assistant channel in your Default Channel Group reports",
       "section": "May 13, 2026 — New AI Assistant traffic measurement",
       "note": "查證 2026-12-15。medium 自動給「ai-assistant」、campaign 為「(ai-assistant)」，條件是 referrer 屬於 Google 認得的 AI 助理；同一條目舉的例子是「chatbots like ChatGPT, Gemini, and Claude」。⚠ 這頁是整份更新紀錄，任何新條目都會改變雜湊——watch 觸發時先看是不是這一條被改，不是就忽略。〈Default channel group〉定義頁是否已同步收錄：未確認。"
+    },
+    {
+      "id": "bing-ai-preferences-2026",
+      "name": "Bing：訓練與 grounding 的使用偏好（2026-10-30 公告）",
+      "version": "2026-10-30",
+      "url": "https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/",
+      "usedBy": [
+        "L1-BING-AI-PREF-INVALID",
+        "L3-AI-GROUNDING-OPTOUT",
+        "SITE-ROBOTS-USAGE-INVALID",
+        "SITE-NOARCHIVE-AI-TRANSITION"
+      ],
+      "watch": "hash",
+      "quote": "after that date, NoArchive and NoCache will no longer be read as a preference for training or grounding",
+      "note": "查證 2026-12-15，逐字核對。robots.txt 寫法 `User-Agent: __usage_ai-training`；meta 範例 `<meta name=\"Bingbot\" content=\"ai-training:disallow\">`、`ai-grounding:disallow`，另有 `ai-grounding:disallowextended`。原文：「There is no site-wide robots.txt grounding preference」。時程：2026-12-15 開放 BWT 過渡偏好、2027-02-01 生效、2027-03-01 期限、2027-09-30 過渡偏好失效。明示 allow 的語法原文沒有範例。"
+    },
+    {
+      "id": "google-gen-ai-controls",
+      "name": "Google：Control how your content is used for generative AI at Google",
+      "version": null,
+      "url": "https://developers.google.com/search/docs/fundamentals/gen-ai-controls",
+      "usedBy": [
+        "SKILL.md〈AI 使用偏好〉",
+        "SITE-ROBOTS-USAGE-INVALID 的跨廠商說法"
+      ],
+      "watch": "updated",
+      "quote": "Google intends to support the shared machine-readable training preference signal",
+      "note": "查證 2026-12-15（Last updated 2026-11-24）。同段寫明 user-agent 為 __usage_ai-training、時間是 early 2027。另列 Search Console 的 Search generative AI control（全站退出 AI Overviews／AI Mode，不影響訓練）——靜態檢核看不到。"
+    },
+    {
+      "id": "google-ranking-principles",
+      "name": "Google：Our principles for ranking results",
+      "version": null,
+      "url": "https://developers.google.com/search/docs/ranking/principles-for-ranking-results",
+      "usedBy": [],
+      "watch": "updated",
+      "quote": "we treat all results equally based on their helpfulness for the query",
+      "note": "2026-11-24 新增的 Ranking 區塊，查證 2026-12-15（Last updated 2026-12-01）。目前不是任何規則的依據，監測它是因為這是 Google 第一次集中說明排序原則，改版可能影響 L4 的說法。"
+    },
+    {
+      "id": "google-gen-ai-attribution",
+      "name": "Google：Attribution and factuality in Search generative AI features",
+      "version": null,
+      "url": "https://developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality",
+      "usedBy": [],
+      "watch": "updated",
+      "quote": "Gemini models integrated directly with Google's core web ranking, information retrieval, and quality systems",
+      "note": "2026-11-24 新增，查證 2026-12-15（Last updated 2026-12-10）。說明 AI Overviews 從已排名的結果取快照、再做 query fan-out 與 corroboration。目前不是規則依據；它支持本 repo 一貫的立場：AI 可見度建立在一般排名之上，沒有另一套捷徑。"
     }
   ]
 }

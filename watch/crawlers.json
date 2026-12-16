@@ -116,6 +116,18 @@
       "docUrl": null,
       "crawlers": [{ "ua": "Bytespider", "type": "training" }],
       "note": "查無官方文件頁。這支爬蟲的資訊多來自第三方觀測與 robots.txt 慣例，證據等級低於其他家——skill 裡引用時應標明。"
+    },
+    {
+      "id": "duckduckgo",
+      "name": "DuckDuckGo",
+      "docUrl": "https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot",
+      "crawlers": [
+        {
+          "ua": "DuckAssistBot",
+          "type": "retrieval"
+        }
+      ],
+      "note": "2026-12-15 查證：只用於 AI 輔助回答（會標來源），官方明載不用於訓練；robots.txt 擋掉後 72 小時生效，不影響自然排名。"
     }
   ]
 }
