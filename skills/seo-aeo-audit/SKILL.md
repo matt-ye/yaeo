@@ -362,7 +362,15 @@ FeatGEO 的 `list_density`、[SAGEO Arena](https://arxiv.org/abs/2602.12187) 的
 
 - **段落自足性**——每個段落抽出來單獨看，還讀得懂嗎？AI 是以 chunk 為單位擷取的
 - **Q&A 結構**——標題用真實問句，答案緊接在標題下第一段
-- **Bing 收錄**——ChatGPT Search 高度依賴 Bing 索引，只顧 Google 會漏掉這條路
+- **Bing 收錄**——ChatGPT Search 現階段主要依賴 Bing 索引（實測觀察，非 OpenAI 官方說法；
+  官方只說與第三方搜尋供應商合作），只顧 Google 會漏掉這條路。驗證法：
+  Bing Webmaster Tools 已驗證站台且 sitemap 提交無錯誤、重要頁在 Bing 用 `site:` 抽查得到、
+  新頁或改版後可用 IndexNow（Bing 官方支援的即時提交協定）通知 Bing，不要只等自然爬取
+- **第三方提及**——站外有沒有獨立第三方提及／引用你（earned media），而不是只有自家網站
+  在講自己。證據：[arXiv 2509.08919](https://arxiv.org/abs/2509.08919)（預印本）量到 AI 搜尋
+  對第三方來源的壓倒性偏好，細節見〈站外訊號〉段。檢查法：用品牌名／產品名搜尋，看獨立網站
+  （媒體、評測、社群、目錄）有沒有實質提及；沒有的話，工作是做出值得被引用的東西
+  （原始數據、可複製的方法、明確的立場），不是製造提及——互連衝數的警告見〈站外訊號〉段
 - **Search Console 的 Search generative AI control**（2026-12 新增）——兩支腳本都看不到。
   到 Search Console 設定確認**沒有**選「Exclude my site's links and content from Search generative AI features」；
   選了，整站的連結與內容不會出現在 Search 與 Discover 的生成式 AI 功能（含 AI Overviews、AI Mode）；一般搜尋結果與模型訓練不受影響。詳見〈AI 使用偏好〉
