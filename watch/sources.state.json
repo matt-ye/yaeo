@@ -1,95 +1,143 @@
 {
   "rater-guidelines": {
-    "checkedAt": "2026-12-02",
-    "lastModified": "Thu, 11 Sep 2025 17:38:00 GMT",
-    "size": "8969290"
+    "checkedAt": "2027-01-01",
+    "lastModified": "Thu, 10 Dec 2026 16:28:00 GMT",
+    "size": "12680708"
   },
   "geo-paper": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "3"
   },
   "seo-starter-guide": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "updated": "2026-12-01"
   },
   "robots-spec": {
-    "checkedAt": "2026-12-02",
-    "updated": "2026-10-23"
+    "checkedAt": "2027-01-01",
+    "updated": "2026-12-04"
   },
   "structured-data": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "updated": "2026-10-16"
   },
   "llmstxt-stance": {
-    "checkedAt": "2026-12-02",
-    "updated": "2026-12-01"
+    "checkedAt": "2027-01-01",
+    "updated": "2026-12-02"
   },
   "material-symbols-ligature": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "updated": "2024-09-26"
   },
   "geo-survey-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "what-gets-cited-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "geo-sfe-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "citation-failures-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "2"
   },
   "discovery-gap-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "measure-once-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "sageo-arena-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "2"
   },
   "featgeo-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "ai-search-earned-media-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "existence-gap-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "1"
   },
   "e-geo-2026": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "version": "3"
   },
   "spam-policies": {
-    "checkedAt": "2026-12-02",
+    "checkedAt": "2027-01-01",
     "updated": "2026-11-23"
   },
   "llmstxt-ahrefs-2026": {
-    "checkedAt": "2026-12-02",
-    "hash": "7b988eaf759c"
+    "checkedAt": "2027-01-01",
+    "hash": "1de07cfe91f2"
   },
   "llmstxt-coding-agents-2026": {
-    "checkedAt": "2026-12-02",
-    "hash": "7b988eaf759c"
+    "checkedAt": "2027-01-01",
+    "hash": "1de07cfe91f2"
   },
   "llmstxt-seranking-2026": {
-    "checkedAt": "2026-12-02",
-    "hash": "7ff49aee267c"
+    "checkedAt": "2027-01-01",
+    "hash": "170f34137529"
   },
   "llmstxt-otterly-2026": {
     "checkedAt": "2026-10-01",
     "hash": "d41d8cd98f00"
+  },
+  "helpful-content": {
+    "checkedAt": "2027-01-01",
+    "updated": "2026-10-05"
+  },
+  "sd-policies": {
+    "checkedAt": "2027-01-01",
+    "updated": "2026-07-10"
+  },
+  "consolidate-duplicates": {
+    "checkedAt": "2027-01-01",
+    "updated": "2026-07-10"
+  },
+  "ai-features": {
+    "checkedAt": "2027-01-01",
+    "updated": "2026-12-02"
+  },
+  "crawling-cdn-2026": {
+    "checkedAt": "2027-01-01",
+    "hash": "ba12677366c6"
+  },
+  "ga4-ai-assistant-channel": {
+    "checkedAt": "2027-01-01",
+    "hash": "257360a95104"
+  },
+  "bing-ai-preferences-2026": {
+    "checkedAt": "2027-01-01",
+    "hash": "3009b7abcc3c"
+  },
+  "google-gen-ai-controls": {
+    "checkedAt": "2027-01-01",
+    "updated": "2026-11-24"
+  },
+  "google-ranking-principles": {
+    "checkedAt": "2027-01-01",
+    "updated": "2026-12-01"
+  },
+  "google-gen-ai-attribution": {
+    "checkedAt": "2027-01-01",
+    "updated": "2026-12-10"
+  },
+  "gsc-api-generative-ai-2026": {
+    "checkedAt": "2027-01-01",
+    "hash": "083dda735c0f"
+  },
+  "bing-ai-performance-2026": {
+    "checkedAt": "2027-01-01",
+    "hash": "4b41906582bf"
   }
 }
